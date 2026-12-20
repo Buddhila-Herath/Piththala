@@ -24,11 +24,11 @@ test("SEO10: the sitemap lists only indexable pages with absolute URLs that retu
 test("SEO03/SEO05/SEO13: home has a distinct title, one h1, a clean canonical and Open Graph tags", async ({
   page,
 }) => {
-  await page.goto("/?utm_source=mail&ref=x");
+  await page.goto("/en?utm_source=mail&ref=x");
   await expect(page).toHaveTitle(/Piththala/);
   await expect(page.locator("h1")).toHaveCount(1);
   const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
-  expect(canonical).toMatch(/^https?:\/\/[^/?#]+\/?$/); // tracking parameters are not part of the canonical
+  expect(canonical).toMatch(/^https?:\/\/[^/?#]+\/en$/); // own language; tracking parameters dropped
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Piththala/);
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", /^https?:\/\//);
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Piththala");
@@ -36,10 +36,10 @@ test("SEO03/SEO05/SEO13: home has a distinct title, one h1, a clean canonical an
 });
 
 test("SEO01: placeholder pages are noindex,follow; personal pages noindex,nofollow", async ({ page }) => {
-  await page.goto("/marketplace");
+  await page.goto("/en/marketplace");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
   await expect(page).toHaveTitle("Marketplace · Piththala");
-  await page.goto("/bag");
+  await page.goto("/en/bag");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
 });
 

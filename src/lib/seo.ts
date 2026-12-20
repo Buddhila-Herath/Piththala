@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { defaultLocale, isLocale, locales } from "@/i18n/config";
+import { localizedPath } from "@/i18n/locale-path";
 
 /**
  * Search policy for every route (10 SEO01–SEO04). One table decides what is indexable, what goes in
@@ -36,15 +38,25 @@ export function indexablePaths(): RoutePath[] {
   return (Object.keys(ROUTES) as RoutePath[]).filter((p) => ROUTES[p] === "public");
 }
 
-/** Per-page metadata: distinct title, self-referencing canonical without query strings, robots policy. */
-export function pageMetadata(path: RoutePath, title: string, description?: string): Metadata {
+/** hreflang alternates for a route: one URL per locale plus x-default (English) (10 SEO08). */
+export function languageAlternates(path: RoutePath): Record<string, string> {
+  const entries = locales.map((l) => [l, localizedPath(l, path)] as const);
+  return { ...Object.fromEntries(entries), "x-default": localizedPath(defaultLocale, path) };
+}
+
+/**
+ * Per-page metadata: distinct title, self-referencing canonical in the page's own language without
+ * query strings, hreflang alternates for indexable pages, and the robots policy.
+ */
+export function pageMetadata(locale: string, path: RoutePath, title: string, description?: string): Metadata {
   const kind: RouteKind = ROUTES[path];
+  const url = localizedPath(isLocale(locale) ? locale : defaultLocale, path);
   return {
     title,
     ...(description ? { description } : {}),
-    alternates: { canonical: path },
+    alternates: { canonical: url, ...(kind === "public" ? { languages: languageAlternates(path) } : {}) },
     // Page openGraph replaces the layout's (shallow merge), so repeat the site-wide fields.
-    openGraph: { siteName: "Piththala", type: "website", title, url: path, ...(description ? { description } : {}) },
+    openGraph: { siteName: "Piththala", type: "website", title, url, ...(description ? { description } : {}) },
     robots: kind === "public" ? { index: true, follow: true } : { index: false, follow: kind === "thin" },
   };
 }

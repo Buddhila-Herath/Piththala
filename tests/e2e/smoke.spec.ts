@@ -11,10 +11,14 @@ test("home renders with security headers (F04, P11)", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
-test("language switch sets the document language (spec p.3)", async ({ page }) => {
-  await page.goto("/");
+test("language switch moves to the same page in the chosen language (spec p.3, SEO08)", async ({ page }) => {
+  await page.goto("/en/marketplace?category=lamps");
   await page.getByLabel("Language").selectOption("si");
+  await expect(page).toHaveURL(/\/si\/marketplace\?category=lamps$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "si");
+  // The choice is remembered: an unprefixed link now opens in Sinhala.
+  await page.goto("/journal");
+  await expect(page).toHaveURL(/\/si\/journal$/);
 });
 
 test("cross-origin API writes are refused (P04)", async ({ request }) => {

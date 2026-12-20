@@ -2,15 +2,17 @@
 
 import { useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import { localizedPath } from "@/i18n/locale-path";
 import { setLocale, setSurface } from "@/app/actions/preferences";
-import { localeNames, locales } from "@/i18n/config";
+import { isLocale, localeNames, locales } from "@/i18n/config";
 import { SURFACES, type Surface } from "@/lib/preferences";
 
 export function PreferenceSwitcher({ surface }: { surface: Surface }) {
   const locale = useLocale();
   const t = useTranslations();
   const router = useRouter();
+  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
 
   const select = "tap rounded-[var(--radius-inner)] border border-surface-border bg-surface px-2 text-sm";
@@ -27,9 +29,13 @@ export function PreferenceSwitcher({ surface }: { surface: Surface }) {
         disabled={pending}
         onChange={(e) => {
           const value = e.target.value;
+          if (!isLocale(value)) return;
           startTransition(async () => {
+            // Remember the choice for unprefixed links, then load the same page in that language (SEO08).
+            // A full load, because the shared root layout owns <html lang> and would not re-render.
             await setLocale(value);
-            router.refresh();
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load intended (above)
+            window.location.assign(`${localizedPath(value, pathname)}${window.location.search}`);
           });
         }}
       >

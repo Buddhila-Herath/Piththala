@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Heart, Search, ShoppingBag, User } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Surface } from "@/lib/preferences";

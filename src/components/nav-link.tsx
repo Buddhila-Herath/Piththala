@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import type { ComponentProps } from "react";
 
 /** A navigation link that marks the current page with aria-current (11 UX02, A11Y07). */

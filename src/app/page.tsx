@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 import { pageMetadata } from "@/lib/seo";
 import { listHomeCategories } from "@/modules/catalog/service";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta");
-  return { ...pageMetadata("/", t("title"), t("description")), title: { absolute: t("title") } };
+  return { ...pageMetadata(await getLocale(), "/", t("title"), t("description")), title: { absolute: t("title") } };
 }
 
 /** Home (spec P01 / A001). Milestone 1 renders the hero and the published category grid. */
