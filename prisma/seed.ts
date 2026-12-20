@@ -105,8 +105,22 @@ async function main() {
   }
 
   const shops = [
-    { app: ID.appA, shop: ID.shopA, owner: ID.ownerA, slug: "shop-a-brassworks", name: "Shop A Brassworks", district: "Kandy" },
-    { app: ID.appB, shop: ID.shopB, owner: ID.ownerB, slug: "shop-b-foundry", name: "Shop B Foundry", district: "Jaffna" },
+    {
+      app: ID.appA,
+      shop: ID.shopA,
+      owner: ID.ownerA,
+      slug: "shop-a-brassworks",
+      name: "Shop A Brassworks",
+      district: "Kandy",
+    },
+    {
+      app: ID.appB,
+      shop: ID.shopB,
+      owner: ID.ownerB,
+      slug: "shop-b-foundry",
+      name: "Shop B Foundry",
+      district: "Jaffna",
+    },
   ];
   for (const s of shops) {
     await db.application.upsert({
@@ -166,11 +180,37 @@ async function main() {
 
   // Worked example (spec p.7): Shop A lamp base LKR 10,000; Shop B bowl base LKR 2,000.
   const products = [
-    { prod: ID.prodLamp, rev: ID.revLamp, variant: ID.varLamp, shop: ID.shopA, cat: ID.catLamps, slug: "kandyan-oil-lamp", title: "Kandyan oil lamp", sku: "A-LAMP-01", base: 1_000_000n, qty: 5 },
-    { prod: ID.prodBowl, rev: ID.revBowl, variant: ID.varBowl, shop: ID.shopB, cat: ID.catBowls, slug: "hammered-offering-bowl", title: "Hammered offering bowl", sku: "B-BOWL-01", base: 200_000n, qty: 12 },
+    {
+      prod: ID.prodLamp,
+      rev: ID.revLamp,
+      variant: ID.varLamp,
+      shop: ID.shopA,
+      cat: ID.catLamps,
+      slug: "kandyan-oil-lamp",
+      title: "Kandyan oil lamp",
+      sku: "A-LAMP-01",
+      base: 1_000_000n,
+      qty: 5,
+    },
+    {
+      prod: ID.prodBowl,
+      rev: ID.revBowl,
+      variant: ID.varBowl,
+      shop: ID.shopB,
+      cat: ID.catBowls,
+      slug: "hammered-offering-bowl",
+      title: "Hammered offering bowl",
+      sku: "B-BOWL-01",
+      base: 200_000n,
+      qty: 12,
+    },
   ];
   for (const p of products) {
-    await db.product.upsert({ where: { id: p.prod }, update: {}, create: { id: p.prod, shopId: p.shop, slug: p.slug, state: "DRAFT" } });
+    await db.product.upsert({
+      where: { id: p.prod },
+      update: {},
+      create: { id: p.prod, shopId: p.shop, slug: p.slug, state: "DRAFT" },
+    });
     await db.revision.upsert({
       where: { id: p.rev },
       update: {},
@@ -193,7 +233,11 @@ async function main() {
       },
     });
     await db.product.update({ where: { id: p.prod }, data: { state: "PUBLISHED", publishedId: p.rev } });
-    await db.variant.upsert({ where: { id: p.variant }, update: {}, create: { id: p.variant, productId: p.prod, shopId: p.shop, sku: p.sku, active: true } });
+    await db.variant.upsert({
+      where: { id: p.variant },
+      update: {},
+      create: { id: p.variant, productId: p.prod, shopId: p.shop, sku: p.sku, active: true },
+    });
     await db.offer.upsert({
       where: { revisionId_variantId: { revisionId: p.rev, variantId: p.variant } },
       update: {},

@@ -40,7 +40,8 @@
 }
 
 :root[data-surface="frosted"] {
-  --background: radial-gradient(1200px 600px at 10% -10%, #f3dfae 0%, transparent 60%),
+  --background:
+    radial-gradient(1200px 600px at 10% -10%, #f3dfae 0%, transparent 60%),
     radial-gradient(900px 500px at 110% 10%, #ecd2a0 0%, transparent 55%), #f7f0e2;
   --surface: rgb(255 252 245 / 0.62);
   --glass-blur: 16px;

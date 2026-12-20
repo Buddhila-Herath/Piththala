@@ -25,12 +25,12 @@ As recommended on spec p.15. The app uses the pooled URL (`DATABASE_URL`). Migra
 
 Better Auth owns sign-up, sign-in, verification, reset and sessions. Its tables are mapped onto the spec's models:
 
-| Better Auth | Spec model | Adaptation |
-| --- | --- | --- |
-| user | `User` | `emailVerified Boolean` replaces spec `verified DateTime?`; adds `image` |
-| account | `Identity` | `providerId→provider`, `accountId→subject`; adds credential and OAuth token columns |
-| session | `Session` | stores the random session `token` (Better Auth's model) rather than a digest; adds `ipAddress`, `userAgent` |
-| verification | `Verification` (new) | email verification and reset values |
+| Better Auth  | Spec model           | Adaptation                                                                                                  |
+| ------------ | -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| user         | `User`               | `emailVerified Boolean` replaces spec `verified DateTime?`; adds `image`                                    |
+| account      | `Identity`           | `providerId→provider`, `accountId→subject`; adds credential and OAuth token columns                         |
+| session      | `Session`            | stores the random session `token` (Better Auth's model) rather than a digest; adds `ipAddress`, `userAgent` |
+| verification | `Verification` (new) | email verification and reset values                                                                         |
 
 The spec's `Token` model is kept for application tokens such as invitations, stored as digests. Passwords use Argon2id (`src/lib/security/password.ts`) in place of the library default.
 

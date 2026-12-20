@@ -24,14 +24,19 @@ class ConsoleMailer implements Mailer {
     const id = `dev-${crypto.randomUUID()}`;
     // Development sink only: show the full message so links (verification, reset) can be followed.
     logger.info({ mailId: id, to: message.to, subject: message.subject }, "mail (console sink)");
-    console.info(`\n──── mail ${id} ────\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n────────────\n`);
+    console.info(
+      `\n──── mail ${id} ────\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n────────────\n`,
+    );
     return { id };
   }
 }
 
 class ResendMailer implements Mailer {
   private client: Resend;
-  constructor(apiKey: string, private from: string) {
+  constructor(
+    apiKey: string,
+    private from: string,
+  ) {
     this.client = new Resend(apiKey);
   }
   async send(message: MailMessage) {

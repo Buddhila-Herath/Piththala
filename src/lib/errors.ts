@@ -7,13 +7,7 @@ import { ZodError } from "zod";
  * 422 validation · 429 throttling. Internal details stay in protected logs.
  */
 export type ErrorCode =
-  | "UNAUTHENTICATED"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "CONFLICT"
-  | "VALIDATION"
-  | "RATE_LIMITED"
-  | "INTERNAL";
+  "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VALIDATION" | "RATE_LIMITED" | "INTERNAL";
 
 const STATUS: Record<ErrorCode, number> = {
   UNAUTHENTICATED: 401,

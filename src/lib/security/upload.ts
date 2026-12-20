@@ -63,7 +63,12 @@ export function checkDeclared(purpose: MediaPurpose, mime: string, bytes: number
 }
 
 /** Content check on the stored object's head bytes, used before leaving quarantine. */
-export function checkContent(purpose: MediaPurpose, declaredMime: string, head: Uint8Array, bytes: number): UploadCheck {
+export function checkContent(
+  purpose: MediaPurpose,
+  declaredMime: string,
+  head: Uint8Array,
+  bytes: number,
+): UploadCheck {
   const declared = checkDeclared(purpose, declaredMime, bytes);
   if (!declared.ok) return declared;
   const detected = sniff(head);

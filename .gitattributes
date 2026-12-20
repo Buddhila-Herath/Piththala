@@ -1,0 +1,6 @@
+# Commit text as LF on every OS (01 CODE10). Binary documents are never converted.
+* text=auto
+*.docx binary
+*.pdf binary
+*.png binary
+*.ico binary

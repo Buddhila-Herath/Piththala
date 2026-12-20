@@ -18,7 +18,9 @@ export default async function HomePage() {
       </p>
 
       <section className="surface grid gap-6 px-6 py-10 sm:px-10 sm:py-14" aria-labelledby="hero-heading">
-        <p className="text-sm font-medium uppercase tracking-widest text-brass-600 dark:text-brass-300">{t("eyebrow")}</p>
+        <p className="text-sm font-medium uppercase tracking-widest text-brass-600 dark:text-brass-300">
+          {t("eyebrow")}
+        </p>
         <h1 id="hero-heading" className="max-w-3xl font-display text-4xl leading-tight sm:text-5xl">
           {t("heading")}
         </h1>

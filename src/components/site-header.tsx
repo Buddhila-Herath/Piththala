@@ -17,7 +17,10 @@ export async function SiteHeader({ surface }: { surface: Surface }) {
   return (
     <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6">
       <nav aria-label="Primary" className="surface mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2">
-        <Link href="/" className="tap flex items-center font-display text-xl font-semibold text-brass-700 dark:text-brass-300">
+        <Link
+          href="/"
+          className="tap flex items-center font-display text-xl font-semibold text-brass-700 dark:text-brass-300"
+        >
           Piththala
         </Link>
         <ul className="hidden items-center gap-1 text-sm md:flex">
@@ -27,7 +30,10 @@ export async function SiteHeader({ surface }: { surface: Surface }) {
             { href: "/journal", label: t("journal") },
           ].map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className="tap inline-flex items-center rounded-[var(--radius-inner)] px-3 hover:bg-brass-100/40">
+              <Link
+                href={l.href}
+                className="tap inline-flex items-center rounded-[var(--radius-inner)] px-3 hover:bg-brass-100/40"
+              >
                 {l.label}
               </Link>
             </li>

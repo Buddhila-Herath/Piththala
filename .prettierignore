@@ -5,3 +5,6 @@ prisma/migrations
 package-lock.json
 *.docx
 *.pdf
+
+# Imported engineering standards are kept verbatim.
+docs/guidelines

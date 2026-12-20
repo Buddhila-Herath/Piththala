@@ -56,16 +56,16 @@ The command refuses to run again once a Super-admin exists.
 
 ## Scripts
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Development server |
-| `npm run check` | Lint, type check and unit tests |
+| Command                         | Purpose                                      |
+| ------------------------------- | -------------------------------------------- |
+| `npm run dev`                   | Development server                           |
+| `npm run check`                 | Lint, type check and unit tests              |
 | `npm test` / `npm run test:e2e` | Vitest unit tests / Playwright browser tests |
-| `npm run db:migrate` | Create and apply migrations (development) |
-| `npm run db:deploy` | Apply migrations (staging and production) |
-| `npm run db:seed` | Deterministic fictional seed |
-| `npm run db:studio` | Browse the database |
-| `npm run build` | Production build |
+| `npm run db:migrate`            | Create and apply migrations (development)    |
+| `npm run db:deploy`             | Apply migrations (staging and production)    |
+| `npm run db:seed`               | Deterministic fictional seed                 |
+| `npm run db:studio`             | Browse the database                          |
+| `npm run build`                 | Production build                             |
 
 ## Repository layout (spec p.14)
 
@@ -83,9 +83,9 @@ tests/               e2e (Playwright) and test support
 
 ## Free services, by milestone
 
-| Service | Needed from | Sign-up |
-| --- | --- | --- |
-| Neon PostgreSQL | Milestone 1 (now) | <https://console.neon.tech> |
-| Resend (email) | Milestone 2 | <https://resend.com>. Without a key, mail prints to the console in development |
-| Cloudflare R2 (media) | Milestone 3 | Cloudflare dashboard → R2 → create bucket `piththala-media` → API token with Object Read & Write on that bucket only |
-| Sentry (errors) | Milestone 6 or earlier | <https://sentry.io> |
+| Service               | Needed from            | Sign-up                                                                                                              |
+| --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Neon PostgreSQL       | Milestone 1 (now)      | <https://console.neon.tech>                                                                                          |
+| Resend (email)        | Milestone 2            | <https://resend.com>. Without a key, mail prints to the console in development                                       |
+| Cloudflare R2 (media) | Milestone 3            | Cloudflare dashboard → R2 → create bucket `piththala-media` → API token with Object Read & Write on that bucket only |
+| Sentry (errors)       | Milestone 6 or earlier | <https://sentry.io>                                                                                                  |

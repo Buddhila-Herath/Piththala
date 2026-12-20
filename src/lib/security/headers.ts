@@ -9,7 +9,8 @@ export function buildCsp(nonce: string, opts: { dev: boolean; r2PublicUrl?: stri
   const img = ["'self'", "blob:", "data:"];
   if (opts.r2PublicUrl) img.push(new URL(opts.r2PublicUrl).origin);
   const connect = ["'self'"];
-  if (opts.sentry) connect.push("https://*.ingest.sentry.io", "https://*.ingest.us.sentry.io", "https://*.ingest.de.sentry.io");
+  if (opts.sentry)
+    connect.push("https://*.ingest.sentry.io", "https://*.ingest.us.sentry.io", "https://*.ingest.de.sentry.io");
   if (opts.dev) connect.push("ws:");
 
   const directives: Record<string, string[]> = {
