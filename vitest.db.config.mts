@@ -1,7 +1,12 @@
 import { defineConfig } from "vitest/config";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /** Database integration tests (05). Needs TEST_DATABASE_URL pointing at a local, migrated database. */
 export default defineConfig({
+  // 09 QA09: two Vitest processes sharing node_modules/.vite/vitest load mismatched runner modules and
+  // every suite fails with "reading 'config'". A cache per process removes the shared state.
+  cacheDir: join(tmpdir(), "piththala-vitest", String(process.pid)),
   resolve: { tsconfigPaths: true },
   test: {
     environment: "node",

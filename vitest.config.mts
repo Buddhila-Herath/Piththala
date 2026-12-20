@@ -1,7 +1,12 @@
 import { defineConfig } from "vitest/config";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
+  // 09 QA09: two Vitest processes sharing node_modules/.vite/vitest load mismatched runner modules and
+  // every suite fails with "reading 'config'". A cache per process removes the shared state.
+  cacheDir: join(tmpdir(), "piththala-vitest", String(process.pid)),
   resolve: {
     tsconfigPaths: true,
     alias: { "server-only": fileURLToPath(new URL("./tests/support/server-only.ts", import.meta.url)) },
@@ -14,7 +19,7 @@ export default defineConfig({
     // they are a floor for review, not proof that assertions are meaningful.
     coverage: {
       provider: "v8",
-      include: ["src/lib/**/*.ts"],
+      include: ["src/lib/**/*.ts", "src/i18n/locale-path.ts"],
       exclude: [
         "src/lib/**/*.test.ts",
         "src/lib/db.ts",
