@@ -3,9 +3,8 @@
 -- any later migration that recreates a table must re-add them.
 
 -- ── Tenant integrity: a variant's shop must equal its product's shop ──
-ALTER TABLE "Variant"
-  ADD CONSTRAINT "Variant_shop_product_fkey"
-  FOREIGN KEY ("shopId", "productId") REFERENCES "Product"("shopId", "id");
+-- Now declared in schema.prisma (Variant.product, map "Variant_shop_product_fkey") so Prisma keeps it.
+-- See migration 20261220000200_variant_tenant_fk_managed.
 
 -- ── Money and quantities are nonnegative / positive ──
 ALTER TABLE "ShippingRule" ADD CONSTRAINT "ShippingRule_charge_chk" CHECK ("charge" >= 0 AND "days" >= 0);

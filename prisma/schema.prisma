@@ -487,7 +487,8 @@ model Variant {
   shopId     String      @db.Uuid
   sku        String
   active     Boolean     @default(false)
-  product    Product     @relation(fields: [productId], references: [id])
+  // Tenant integrity (spec p.5): composite FK so a variant can never point at another shop's product.
+  product    Product     @relation(fields: [shopId, productId], references: [shopId, id], map: "Variant_shop_product_fkey")
   shop       Shop        @relation(fields: [shopId], references: [id])
   offers     Offer[]
   stock      Stock[]
