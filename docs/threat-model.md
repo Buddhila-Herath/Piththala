@@ -44,7 +44,7 @@ Identity is established at **AUTH** (session cookie) and turned into an `Actor` 
 
 **Traced sensitive operation:** a signed-in shop member opens `/shop/overview`.
 
-1. `proxy.ts` assigns a server-generated request ID and sets the CSP.
+1. `proxy.ts` assigns a server-generated trace ID (`x-request-id`) and sets the CSP.
 2. The page calls `currentActor()`. Better Auth validates the session cookie and the repository loads current memberships.
 3. `guardPage({ scope: "member" })` returns 401 for guests and 403 for non-members. Next.js marks both responses `noindex`.
 4. M2: each shop action calls `authorize()` with `shopId`, and the repository filters by `shopId`.
@@ -85,7 +85,7 @@ The app collects no analytics in M1.
 | ----------------- | ----------------------------------------- | ------------------- | ---------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------- | --------------------------------------- |
 | Session cookie    | **S**poofing: stolen or fixed session     | Medium / High       | HttpOnly, Secure, SameSite=Lax; rotation by Better Auth; revoke on reset     | Eng   | No MFA until M2                                                     | M2: T04                                 |
 | Prices and totals | **T**ampering: client sends a price       | Medium / High       | Server-side pricing in `money.ts`; DB CHECKs                                 | Eng   | Checkout not built                                                  | `money.test.ts`; M4: T06                |
-| Admin actions     | **R**epudiation                           | Low / Medium        | `Audit` and `SecurityEvent` tables; request ID on every response             | Eng   | Writers arrive in M2                                                | M2                                      |
+| Admin actions     | **R**epudiation                           | Low / Medium        | `Audit` and `SecurityEvent` tables; trace ID on every response               | Eng   | Writers arrive in M2                                                | M2                                      |
 | Shop data         | **I**nformation disclosure across tenants | Medium / High       | Actor from DB records, `authorize()`, repository predicates, composite FKs   | Eng   | Repositories per module still to write                              | `policy.test.ts`, `tests/db`            |
 | API               | **D**enial of service                     | Medium / Medium     | Rate limits, 1 MB action body cap, bounded limiter memory                    | Eng   | In-process limiter is per instance; shared store before scaling out | `security.test.ts`                      |
 | Grants            | **E**levation of privilege                | Low / High          | One-time `bootstrap:admin`; unknown grants dropped; platform scope needs MFA | Eng   | Grant management UI in M2                                           | `build-actor.test.ts`, `policy.test.ts` |

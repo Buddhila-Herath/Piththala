@@ -62,5 +62,18 @@
     "forbiddenTitle": "You don't have access to this page",
     "forbiddenBody": "Your account doesn't have permission for this workspace.",
     "home": "Back to home"
+  },
+  "notFound": {
+    "title": "We couldn't find that page",
+    "body": "The link may be old, or the page may have moved.",
+    "home": "Back to home",
+    "browse": "Browse the marketplace"
+  },
+  "failure": {
+    "title": "Something went wrong",
+    "body": "Your work wasn't lost. Try again, or come back in a moment.",
+    "reference": "Support reference",
+    "retry": "Try again",
+    "home": "Back to home"
   }
 }

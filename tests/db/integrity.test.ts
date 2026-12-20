@@ -157,7 +157,7 @@ describe("05 DD04 / 03 DB04 validity checks", () => {
   it("keeps the audit log append-only", async () => {
     const code = await inRollback(async () => {
       await db.query(
-        `INSERT INTO "Audit" (id, scope, resource, action, "requestId", result) VALUES (gen_random_uuid(), 'platform', 'user', 'grant', 't', 'ok')`,
+        `INSERT INTO "Audit" (id, scope, resource, action, "traceId", result) VALUES (gen_random_uuid(), 'platform', 'user', 'grant', 't', 'ok')`,
       );
       await db.query(`UPDATE "Audit" SET result = 'tampered'`);
     });

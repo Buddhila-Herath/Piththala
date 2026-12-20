@@ -1130,7 +1130,7 @@ model Audit {
   reason     String?
   before     Json?
   after      Json?
-  requestId  String
+  traceId    String
   result     String
   actor      User?    @relation(fields: [actorId], references: [id])
 
@@ -1146,7 +1146,7 @@ model SecurityEvent {
   userId    String?  @db.Uuid
   kind      String
   outcome   String
-  requestId String
+  traceId   String
   user      User?    @relation(fields: [userId], references: [id])
 
   @@index([userId])

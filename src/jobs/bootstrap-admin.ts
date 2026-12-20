@@ -42,7 +42,7 @@ async function main() {
             resourceId: user.id,
             action: "BOOTSTRAP_SUPER_ADMIN",
             reason: "One-time operator bootstrap",
-            requestId: `cli-${crypto.randomUUID()}`,
+            traceId: `cli-${crypto.randomUUID()}`,
             result: "ALLOWED",
           },
         });

@@ -1,32 +1,47 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
-import { errorResponse } from "@/lib/errors";
+import { ZodError } from "zod";
+import { AppError, errorResponse } from "@/lib/errors";
 import { logger } from "@/lib/logger";
-
-/** Opaque request ID, reused from the proxy header when present (spec p.13 correlation). */
-export function requestIdOf(req: NextRequest): string {
-  return req.headers.get("x-request-id") ?? crypto.randomUUID();
-}
-
-type Handler<C> = (req: NextRequest, ctx: C, requestId: string) => Promise<NextResponse>;
+import { traceIdFrom } from "@/lib/trace";
 
 /**
- * Thin route-handler wrapper (spec p.10): attaches a request ID and maps any thrown error to the
- * error contract. Unexpected errors are logged server-side only.
+ * The request's trace ID (07 ERR10). `proxy.ts` overwrites `x-request-id` with a server-generated
+ * UUID on every request; anything that does not look like one of ours is replaced, never logged.
+ */
+export function traceIdOf(req: NextRequest): string {
+  return traceIdFrom(req.headers.get("x-request-id"));
+}
+
+type Handler<C> = (req: NextRequest, ctx: C, traceId: string) => Promise<NextResponse>;
+
+/**
+ * Thin route-handler wrapper (07 ERR01, ERR06, ERR10): attaches the trace ID and maps any thrown
+ * error to an RFC 9457 problem. Expected errors (AppError, validation) are not logged as failures;
+ * unexpected ones are logged once here, with the cause kept server-side.
  */
 export function route<C = unknown>(handler: Handler<C>) {
   return async (req: NextRequest, ctx: C): Promise<NextResponse> => {
-    const requestId = requestIdOf(req);
+    const traceId = traceIdOf(req);
+    const started = performance.now();
     try {
-      const res = await handler(req, ctx, requestId);
-      res.headers.set("x-request-id", requestId);
+      const res = await handler(req, ctx, traceId);
+      res.headers.set("x-request-id", traceId);
       return res;
     } catch (err) {
-      const log = logger.child({ requestId, method: req.method, path: req.nextUrl.pathname });
-      if (!(err instanceof Error && err.name === "AppError") && !(err instanceof Error && err.name === "ZodError")) {
-        log.error({ err }, "unhandled route error");
+      if (!(err instanceof AppError) && !(err instanceof ZodError)) {
+        logger.error(
+          {
+            err,
+            traceId,
+            method: req.method,
+            path: req.nextUrl.pathname,
+            durationMs: Math.round(performance.now() - started),
+          },
+          "unhandled route error",
+        );
       }
-      return errorResponse(err, requestId);
+      return errorResponse(err, traceId);
     }
   };
 }
