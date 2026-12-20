@@ -52,6 +52,42 @@ jobs:
           if grep -rE "BETTER_AUTH_SECRET|DATABASE_URL|R2_SECRET_ACCESS_KEY|RESEND_API_KEY|ci-placeholder-secret" .next/static; then
             echo "::error::Server secret marker found in client bundle"; exit 1; fi
 
+  # 05 DBM01/DD04: migrations on an empty PostgreSQL, drift against schema.prisma, integrity tests.
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: piththala_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/piththala_test
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/piththala_test
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/piththala_test
+      BETTER_AUTH_SECRET: ci-placeholder-secret-not-used-anywhere-0123456789
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install (lockfile only)
+        run: npm ci
+      - name: Apply migrations to an empty database
+        run: npx prisma migrate deploy
+      - name: Fail on schema drift
+        run: npm run db:drift
+      - name: Integrity tests
+        run: npm run test:db
+
   secrets-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
