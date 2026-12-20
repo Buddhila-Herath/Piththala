@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
+import { pageMetadata } from "@/lib/seo";
 import { listHomeCategories } from "@/modules/catalog/service";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return { ...pageMetadata("/", t("title"), t("description")), title: { absolute: t("title") } };
+}
 
 /** Home (spec P01 / A001). Milestone 1 renders the hero and the published category grid. */
 export default async function HomePage() {
@@ -52,7 +59,10 @@ export default async function HomePage() {
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {categories.items.map((c) => (
               <li key={c.id}>
-                <Link href={`/category/${c.slug}`} className="surface flex flex-col gap-1 p-4 hover:border-brass-400">
+                <Link
+                  href={`/marketplace?category=${encodeURIComponent(c.slug)}`}
+                  className="surface flex flex-col gap-1 p-4 hover:border-brass-400"
+                >
                   <span className="font-medium">{c.name}</span>
                   <span className="text-sm text-muted">{c.count}</span>
                 </Link>

@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DEFAULT_SURFACE, isSurface, SURFACE_COOKIE } from "@/lib/preferences";
 import { SiteHeader } from "@/components/site-header";
+import { siteOrigin } from "@/lib/seo";
 import "./globals.css";
 
 // Script-compatible fonts for English, Sinhala and Tamil (spec p.3), self-hosted at build time.
@@ -15,7 +16,20 @@ const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], dis
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta");
-  return { title: { default: t("title"), template: "%s · Piththala" }, description: t("description") };
+  const locale = await getLocale();
+  // 10 SEO03/SEO13: absolute canonical and Open Graph URLs resolve against APP_URL.
+  return {
+    metadataBase: new URL(siteOrigin()),
+    title: { default: t("title"), template: "%s · Piththala" },
+    description: t("description"),
+    openGraph: {
+      siteName: "Piththala",
+      type: "website",
+      locale: { en: "en_LK", si: "si_LK", ta: "ta_LK" }[locale] ?? "en_LK",
+      description: t("description"),
+    },
+    twitter: { card: "summary" },
+  };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

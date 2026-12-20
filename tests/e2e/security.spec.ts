@@ -5,7 +5,12 @@ for (const path of ["/account", "/admin/overview", "/shop/overview"]) {
   test(`T01: a guest gets 401 and noindex on ${path}`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(401);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    // Next.js adds noindex for 401/403 and the route policy adds its own; every robots tag must say noindex.
+    const robots = await page
+      .locator('meta[name="robots"]')
+      .evaluateAll((ms) => ms.map((m) => m.getAttribute("content")));
+    expect(robots.length).toBeGreaterThan(0);
+    for (const content of robots) expect(content).toMatch(/noindex/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in to continue");
   });
 }
