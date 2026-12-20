@@ -15,7 +15,7 @@ The specification (p.17) names `schema.prisma`, `baseline.sql`, `rules.sql`, `op
 - `src/lib/domain/values.ts` mirrors the Permitted Choices tables.
 - The OpenAPI contract and CSV registers will be generated from the docx screen and permission registers as each milestone implements them.
 
-**If the original companion files exist, add them to `docs/spec/` and diff against this schema before the first production migration.**
+**If the original companion files exist, add them to `docs/architecture/` and diff against this schema before the first production migration.**
 
 ## ADR-003 Database: PostgreSQL on Neon
 
