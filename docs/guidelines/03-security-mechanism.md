@@ -1,6 +1,6 @@
-# Security mechanisms and attack prevention for software projects
+# 03 - Security mechanisms and attack prevention for software projects
 
-Use this template when designing a project, reviewing a pull request, preparing a release and operating the service. Copy it into each repository as security-mechanism.md. Apply the sections that match your architecture. A static site can skip database controls. A mobile app with a hosted backend still needs API authorization.
+Use this template when designing a project, reviewing a pull request, preparing a release and operating the service. Copy it into each repository as 03-security-mechanism.md. Apply the sections that match your architecture. A static site can skip database controls. A mobile app with a hosted backend still needs API authorization.
 
 | Project record | Fill in before review |
 | --- | --- |
@@ -172,6 +172,60 @@ A small compressed upload can exhaust memory, disk or CPU during scanning or ext
 | P31 Man-in-the-middle attacks | Verify TLS certificates and hostnames on clients and service connections. Prevent plaintext fallback. | A local test service with an untrusted certificate fails closed. |
 | P32 Log injection and sensitive-data exposure | Use structured logs, escape control characters, redact secrets and restrict access to logs and exports. | A multiline test value stays within one event and T08 passes. |
 
+## 10A. Secure development and enterprise systems
+
+Apply these checks while designing features and repeat them when a trust boundary changes. Record results in section 11. Each check includes an evidence requirement.
+
+### Threat modeling workshop
+
+- [ ] **SD01** Draw a data flow diagram (DFD) with external actors, processes, data stores, labeled flows and trust boundaries. Include administrators, build services and third parties. Trace one sensitive operation end to end.
+- [ ] **SD02** Apply STRIDE to each relevant component and boundary. Record the asset, threat, likelihood, impact, mitigation, owner, remaining risk and test. Prioritize by business impact and exposure.
+
+Example for a customer submitting an order through an API and a queue.
+
+| STRIDE category | What could go wrong | Control and proof |
+| --- | --- | --- |
+| Spoofing | A worker accepts an unknown publisher | Authenticate the producer and verify broker policy denies an unapproved identity |
+| Tampering | A client changes the total | Calculate totals from authoritative prices and verify the stored amount |
+| Repudiation | A refund cannot be attributed | Correlate actor, decision, order and event IDs in restricted audit records |
+| Information disclosure | A receipt reaches another tenant | Scope delivery to the owner and verify cross-tenant denial |
+| Denial of service | One tenant exhausts the queue | Test quotas with a small synthetic backlog and measure other tenants' progress |
+| Elevation of privilege | A support account grants itself refund authority | Test denial of unauthorized role changes and review the audit event |
+
+### Secure software development lifecycle
+
+- [ ] **SD03** Translate each high-priority threat into a requirement and a negative test. Link design decisions, code reviews, test results and unresolved risks to the release.
+- [ ] **SD04** Run static application security testing (SAST) and dependency checks on changes. Run authorized dynamic application security testing (DAST) in a controlled test environment. Review findings, record tool coverage and add regression tests for corrections.
+- [ ] **SD05** For native components, prefer memory-safe implementations. Validate lengths against available bytes before allocation or copying. Check integer conversions and arithmetic overflow. Test empty, boundary and truncated inputs with memory and undefined-behavior sanitizers where supported.
+- [ ] **SD06** Enable supported compiler and operating-system protections such as stack canaries, address space layout randomization and non-executable memory. Inspect the release binary and document exceptions. Review concurrent access to shared state and file operations for race conditions.
+- [ ] **SD07** Apply the Heartbleed and POODLE case studies to maintenance. Inventory linked TLS libraries, patch affected builds, redeploy dependent services and verify active versions. Disable obsolete SSL and insecure fallback. Assess credential exposure and rotate affected material after containment.
+
+### Identity, infrastructure and connected devices
+
+- [ ] **SD08** Separate login identity from API authorization. Use ID tokens for the intended client and audience-bound access tokens for APIs. Test that an ID token, wrong-audience token and insufficient scope cannot authorize a protected action.
+- [ ] **SD09** In Kubernetes, give workloads distinct service accounts and minimal RBAC permissions. Disable unused token mounts. Begin with default-deny ingress and egress where supported, then permit required DNS and service paths. Verify the network plugin enforces allowed and denied traffic.
+- [ ] **SD10** For internal services, authenticate workloads and authorize each operation. Where mutual TLS is used, test certificate rotation, trust chain validation and rejection of an untrusted test identity. Certificate identity alone does not grant tenant access.
+- [ ] **SD11** For mobile and IoT devices, provision unique identities, restrict MQTT publish and subscribe permissions by topic, verify signed firmware and enforce rollback policy. Demonstrate device revocation, interrupted update recovery and rejection of unauthorized subscriptions.
+- [ ] **SD12** For enterprise integration, validate SOAP and event schemas, enforce authorization for OData fields and related entities, and protect message queues and dead-letter stores. Verify that an expanded relationship cannot expose hidden fields.
+- [ ] **SD13** For smart contracts, document privileged operations, external calls and trusted price sources. Check authorization and state transitions before external interactions. Test reentrancy protections, arithmetic boundaries, stale data handling and conservation of balances in a local test environment.
+
+### Lecture and implementation references
+
+SSD materials include Threat Modeling, Secure SDLC, LowLevelSecurity_Lecture, TLS, Heartbleed_Bug, POODLE, lectures 6–7 and 9–10, cloud-native platforms and smart contracts. EAD materials include OData, enterprise integration and IoT. The checks above adapt those topics for project reviews.
+
+- [OWASP threat modeling](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)
+- [Kubernetes network policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+- [Microsoft OData security guidance](https://learn.microsoft.com/en-us/odata/webapi/odata-security)
+
+## Host hardening and administrative access
+
+- [ ] **HOST01** Inventory management paths and recovery access. For self-managed SSH, verify named administrator accounts, key access and privilege elevation before disabling direct root and password login. Validate configuration with sshd -t where supported. Keep the original session open until a second authorized login succeeds.
+- [ ] **HOST02** Default to denied inbound traffic. Document the source, destination, port, protocol and owner of each exception. Restrict administration to approved networks or a managed gateway. Verify IPv4 and IPv6 rules, including ports published by containers.
+- [ ] **HOST03** Monitor repeated sign-in failures. If using Fail2ban or CrowdSec, test expiry and recovery with synthetic logs. Verify trusted proxy settings and avoid blocking a shared gateway because of one user.
+- [ ] **HOST04** Assign separate service identities, protect configuration and grant write access only to required paths. Verify a compromised worker identity cannot modify application binaries or delete backups.
+
+[Ubuntu OpenSSH administration](https://documentation.ubuntu.com/server/how-to/security/openssh-server/)
+
 ## 11. Release verification
 
 Run these checks with test accounts and synthetic records. Verify both the response and the resulting stored state. Capture redacted evidence linked to the release.
@@ -210,3 +264,4 @@ Run these checks with test accounts and synthetic records. Verify both the respo
 - [OWASP Mobile Application Security Verification Standard](https://mas.owasp.org/MASVS/) for mobile-specific review.
 
 The IDs in this template are local references. Completing the checklist alone does not establish compliance or certify a system as secure.
+
