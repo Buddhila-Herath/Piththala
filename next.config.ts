@@ -1,0 +1,26 @@
+import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  poweredByHeader: false, // S02: don't advertise the framework
+  reactStrictMode: true,
+  productionBrowserSourceMaps: false, // F03
+  serverExternalPackages: ["@node-rs/argon2", "pino", "sharp"],
+  images: {
+    remotePatterns: process.env.R2_PUBLIC_URL ? [new URL(`${process.env.R2_PUBLIC_URL.replace(/\/$/, "")}/**`)] : [],
+    dangerouslyAllowSVG: false, // P03: SVG can carry script
+  },
+  turbopack: {
+    rules: {
+      "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
+    },
+  },
+  experimental: {
+    serverActions: { bodySizeLimit: "1mb" }, // B04
+  },
+};
+
+export default withNextIntl(nextConfig);

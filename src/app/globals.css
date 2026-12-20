@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+/*
+ * Piththala design tokens (spec p.3): warm brass palette, frosted surfaces, 16px outer corners.
+ * Surface themes: solid · soft · frosted (data-surface on <html>), each with light and dark schemes.
+ * prefers-reduced-transparency collapses frosted glass to solid surfaces.
+ */
+:root {
+  --brass-50: #fbf7ec;
+  --brass-100: #f5ebcf;
+  --brass-200: #ead49c;
+  --brass-300: #ddb966;
+  --brass-400: #cf9f3e;
+  --brass-500: #b9852a;
+  --brass-600: #966721;
+  --brass-700: #744e1f;
+  --brass-800: #5c3f1f;
+  --brass-900: #3d2a15;
+
+  --background: #faf6ee;
+  --foreground: #2a1f12;
+  --muted: #6f604b;
+  --surface: #ffffff;
+  --surface-border: rgb(116 78 31 / 0.14);
+  --accent: var(--brass-600);
+  --accent-foreground: #ffffff;
+  --ring: var(--brass-500);
+  --danger: #b42318;
+  --success: #1f7a4d;
+
+  --radius-outer: 16px;
+  --radius-inner: 10px;
+  --glass-blur: 0px;
+  --glass-alpha: 1;
+}
+
+:root[data-surface="soft"] {
+  --background: #f6efe1;
+  --surface: #fffaf1;
+}
+
+:root[data-surface="frosted"] {
+  --background: radial-gradient(1200px 600px at 10% -10%, #f3dfae 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, #ecd2a0 0%, transparent 55%), #f7f0e2;
+  --surface: rgb(255 252 245 / 0.62);
+  --glass-blur: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #17120b;
+    --foreground: #f4ead6;
+    --muted: #bba98c;
+    --surface: #221a10;
+    --surface-border: rgb(221 185 102 / 0.16);
+    --accent: var(--brass-300);
+    --accent-foreground: #1b140b;
+  }
+  :root[data-surface="soft"] {
+    --background: #1d170f;
+    --surface: #2a2015;
+  }
+  :root[data-surface="frosted"] {
+    --background: radial-gradient(1200px 600px at 10% -10%, #4a3415 0%, transparent 60%), #15100a;
+    --surface: rgb(42 32 20 / 0.6);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-surface="frosted"] {
+    --surface: #fffaf1;
+    --glass-blur: 0px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
+  :root[data-surface="frosted"] {
+    --surface: #2a2015;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-surface-border: var(--surface-border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-brass-50: var(--brass-50);
+  --color-brass-100: var(--brass-100);
+  --color-brass-200: var(--brass-200);
+  --color-brass-300: var(--brass-300);
+  --color-brass-400: var(--brass-400);
+  --color-brass-500: var(--brass-500);
+  --color-brass-600: var(--brass-600);
+  --color-brass-700: var(--brass-700);
+  --color-brass-800: var(--brass-800);
+  --color-brass-900: var(--brass-900);
+  --radius-outer: var(--radius-outer);
+  --radius-inner: var(--radius-inner);
+  --font-sans: var(--font-noto-sans), var(--font-noto-sinhala), var(--font-noto-tamil), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), var(--font-noto-sinhala), var(--font-noto-tamil), Georgia, serif;
+}
+
+html {
+  background: var(--background);
+  background-attachment: fixed;
+}
+
+body {
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-outer);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Touch targets (spec p.3): at least 44px for primary controls. */
+.tap {
+  min-height: 44px;
+  min-width: 44px;
+}
