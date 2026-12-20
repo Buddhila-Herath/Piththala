@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, staticSecurityHeaders } from "@/lib/security/headers";
 import { isSafeMethod, isSameOriginRequest } from "@/lib/security/origin";
+import { clientKey } from "@/lib/security/client-key";
 import { limiters } from "@/lib/security/rate-limit";
 
 /**
@@ -16,14 +17,7 @@ const production = process.env.NODE_ENV === "production";
 const appOrigin = new URL(process.env.APP_URL ?? "http://localhost:3000").origin;
 const allowedOrigins = [appOrigin];
 
-function clientKey(req: NextRequest): string {
-  // S04: trust X-Forwarded-For only behind a configured proxy (set TRUST_PROXY=true on the host).
-  if (process.env.TRUST_PROXY === "true") {
-    const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    if (fwd) return fwd;
-  }
-  return req.headers.get("x-real-ip") ?? "local";
-}
+const trustProxy = process.env.TRUST_PROXY === "true";
 
 function deny(status: number, code: string, requestId: string): NextResponse {
   return NextResponse.json(
@@ -42,7 +36,9 @@ export function proxy(request: NextRequest) {
     if (unsafe && !isSameOriginRequest(request.headers, allowedOrigins)) {
       return deny(403, "FORBIDDEN", requestId);
     }
-    const result = (unsafe ? limiters.apiWrite : limiters.apiRead).hit(`${clientKey(request)}:${unsafe ? "w" : "r"}`);
+    const result = (unsafe ? limiters.apiWrite : limiters.apiRead).hit(
+      `${clientKey(request.headers, trustProxy)}:${unsafe ? "w" : "r"}`,
+    );
     if (!result.allowed) {
       const res = deny(429, "RATE_LIMITED", requestId);
       res.headers.set("Retry-After", String(Math.ceil((result.resetAt - Date.now()) / 1000)));
@@ -72,8 +68,11 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // API routes always pass through: prefetch headers are client-controlled, so they must never
+    // skip the origin check or rate limit (03 A05, B04).
+    "/api/:path*",
     {
-      source: "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|fonts/).*)",
+      source: "/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|fonts/).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

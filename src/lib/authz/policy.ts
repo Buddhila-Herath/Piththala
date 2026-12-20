@@ -7,6 +7,7 @@ import { isActiveUser, type Actor } from "./actor";
  *
  *   public   – anyone, including guests
  *   self     – any active signed-in account, acting on its own records
+ *   member   – an active membership of at least one shop (workspace entry; per-shop checks still apply)
  *   shop     – active membership of `shopId` holding the named grant (owners hold all grants)
  *   owner    – Shop Admin (OWNER role) of `shopId`
  *   platform – platform staff holding the named grant with MFA, or a Super-admin
@@ -17,6 +18,7 @@ import { isActiveUser, type Actor } from "./actor";
 export type Requirement =
   | { scope: "public" }
   | { scope: "self" }
+  | { scope: "member" }
   | { scope: "shop"; shopId: string; grant: ShopGrant }
   | { scope: "owner"; shopId: string }
   | { scope: "platform"; grant: PlatformGrant }
@@ -35,6 +37,8 @@ export function evaluate(actor: Actor, req: Requirement): Decision {
   switch (req.scope) {
     case "self":
       return ALLOW;
+    case "member":
+      return actor.shops.size > 0 ? ALLOW : DENY;
     case "owner": {
       const m = actor.shops.get(req.shopId);
       return m?.role === "OWNER" ? ALLOW : DENY;

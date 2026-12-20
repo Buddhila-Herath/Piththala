@@ -55,5 +55,12 @@
     "validation": "Please check the highlighted fields.",
     "rate_limited": "Too many requests. Please wait a moment.",
     "internal": "Something went wrong on our side."
+  },
+  "access": {
+    "signInTitle": "Sign in to continue",
+    "signInBody": "This page is only available to signed-in accounts.",
+    "forbiddenTitle": "You don't have access to this page",
+    "forbiddenBody": "Your account doesn't have permission for this workspace.",
+    "home": "Back to home"
   }
 }

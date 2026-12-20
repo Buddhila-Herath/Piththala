@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: { bodySizeLimit: "1mb" }, // B04
+    // unauthorized() and forbidden() give private pages real 401/403 responses with noindex (03 A09).
+    authInterrupts: true,
   },
 };
 
