@@ -1,0 +1,117 @@
+action,name,scope,guest,buyer,applicant,shop_admin,shop_staff,super_admin,platform_staff
+A001,"Explore collections",public,Public,Public,Public,Public,Public,Public,Public
+A002,"Apply filters",public,Public,Public,Public,Public,Public,Public,Public
+A003,"Browse all",public,Public,Public,Public,Public,Public,Public,Public
+A004,"Select piece",public,Public,Public,Public,Public,Public,Public,Public
+A005,"Report review",self,Deny,Own,Own,Own,Own,Own,Own
+A006,"Find workshops",public,Public,Public,Public,Public,Public,Public,Public
+A007,"View workshop",public,Public,Public,Public,Public,Public,Public,Public
+A008,"Browse stories",public,Public,Public,Public,Public,Public,Public,Public
+A009,"Read story",public,Public,Public,Public,Public,Public,Public,Public
+A010,"Register",public,Public,Public,Public,Public,Public,Public,Public
+A011,"Sign in",public,Public,Public,Public,Public,Public,Public,Public
+A012,"Finish sign-in",public,Public,Public,Public,Public,Public,Public,Public
+A013,"Recover access",public,Public,Public,Public,Public,Public,Public,Public
+A014,"Open account",self,Deny,Own,Own,Own,Own,Own,Own
+A015,"Save profile",self,Deny,Own,Own,Own,Own,Own,Own
+A016,"Sign out",self,Deny,Own,Own,Own,Own,Own,Own
+A017,"Manage security",self,Deny,Own,Own,Own,Own,Own,Own
+A018,"View sessions",self,Deny,Own,Own,Own,Own,Own,Own
+A019,"Revoke session",self,Deny,Own,Own,Own,Own,Own,Own
+A020,"Request privacy action",self,Deny,Own,Own,Own,Own,Own,Own
+A021,"List addresses",self,Deny,Own,Own,Own,Own,Own,Own
+A022,"Save address",self,Deny,Own,Own,Own,Own,Own,Own
+A023,"Archive address",self,Deny,Own,Own,Own,Own,Own,Own
+A024,"Open saved",self,Deny,Own,Own,Own,Own,Own,Own
+A025,"Save piece",self,Deny,Own,Own,Own,Own,Own,Own
+A026,"Remove saved",self,Deny,Own,Own,Own,Own,Own,Own
+A027,"View bag",cart,Bag,Bag,Bag,Bag,Bag,Bag,Bag
+A028,"Add or update",cart,Bag,Bag,Bag,Bag,Bag,Bag,Bag
+A029,"Remove item",cart,Bag,Bag,Bag,Bag,Bag,Bag,Bag
+A030,"Save for later",self,Deny,Own,Own,Own,Own,Own,Own
+A031,"Delivery options",self,Deny,Own,Own,Own,Own,Own,Own
+A032,"Review total",self,Deny,Own,Own,Own,Own,Own,Own
+A033,"Confirm order",self,Deny,Own,Own,Own,Own,Own,Own
+A034,"Choose result",demo,Deny,Own test,Own test,Own test,Own test,Own test,Own test
+A035,"Rebuild bag",self,Deny,Own,Own,Own,Own,Own,Own
+A036,"Find orders",self,Deny,Own,Own,Own,Own,Own,Own
+A037,"Track order",self,Deny,Own,Own,Own,Own,Own,Own
+A038,"Request cancellation or refund",self,Deny,Own,Own,Own,Own,Own,Own
+A039,"My reviews",self,Deny,Own,Own,Own,Own,Own,Own
+A040,"Publish review",self,Deny,Own,Own,Own,Own,Own,Own
+A041,"View notices",self,Deny,Own,Own,Own,Own,Own,Own
+A042,"Mark read",self,Deny,Own,Own,Own,Own,Own,Own
+A043,"View application",self,Deny,Own,Own,Own,Own,Own,Own
+A044,"Save draft",self,Deny,Own,Own,Own,Own,Own,Own
+A045,"Submit or resubmit",applicant,Deny,Deny,Own,Deny,Deny,Deny,Deny
+A046,"Withdraw",applicant,Deny,Deny,Own,Deny,Deny,Deny,Deny
+A047,"Prepare upload",self,Deny,Own,Own,Own,Own,Own,Own
+A048,"Finish upload",self,Deny,Own,Own,Own,Own,Own,Own
+A049,"Open private file",file,Deny,Own,Own,Own,Own,Review scope,Review grant
+A050,"Open workshop",shop.member,Deny,Deny,Deny,Shop,Member,Deny,Deny
+A051,"Find listings",shop.catalog,Deny,Deny,Deny,Shop,catalog,Deny,Deny
+A052,"Archive listing",shop.catalog,Deny,Deny,Deny,Shop,catalog,Deny,Deny
+A053,"Open editor",shop.catalog,Deny,Deny,Deny,Shop,catalog,Deny,Deny
+A054,"Preview price",shop.catalog,Deny,Deny,Deny,Shop,catalog,Deny,Deny
+A055,"Save revision",shop.catalog,Deny,Deny,Deny,Shop,catalog,Deny,Deny
+A056,"Submit for review",shop.catalog,Deny,Deny,Deny,Shop,catalog,Deny,Deny
+A057,"View stock",shop.inventory,Deny,Deny,Deny,Shop,inventory,Deny,Deny
+A058,"Create capacity",shop.inventory,Deny,Deny,Deny,Shop,inventory,Deny,Deny
+A059,"Adjust stock",shop.inventory,Deny,Deny,Deny,Shop,inventory,Deny,Deny
+A060,"Stock history",shop.inventory,Deny,Deny,Deny,Shop,inventory,Deny,Deny
+A061,"Find shipments",shop.fulfillment,Deny,Deny,Deny,Shop,fulfillment,Deny,Deny
+A062,"Open shipment",shop.fulfillment,Deny,Deny,Deny,Shop,fulfillment,Deny,Deny
+A063,"Update fulfillment",shop.fulfillment,Deny,Deny,Deny,Shop,fulfillment,Deny,Deny
+A064,"Request reversal",shop.fulfillment,Deny,Deny,Deny,Shop,fulfillment,Deny,Deny
+A065,"View feedback",shop.feedback,Deny,Deny,Deny,Shop,feedback,Deny,Deny
+A066,"Reply",shop.feedback,Deny,Deny,Deny,Shop,feedback,Deny,Deny
+A067,"View statement",shop.finance,Deny,Deny,Deny,Shop,finance,Deny,Deny
+A068,"Export statement",shop.finance,Deny,Deny,Deny,Shop,finance,Deny,Deny
+A069,"Run report",shop.finance,Deny,Deny,Deny,Shop,finance,Deny,Deny
+A070,"Open settings",shop.configuration,Deny,Deny,Deny,Shop,configuration,Deny,Deny
+A071,"Save profile",shop.configuration,Deny,Deny,Deny,Shop,configuration,Deny,Deny
+A072,"Save delivery rule",shop.configuration,Deny,Deny,Deny,Shop,configuration,Deny,Deny
+A073,"View team",owner,Deny,Deny,Deny,Shop,Deny,Deny,Deny
+A074,"Invite staff",owner,Deny,Deny,Deny,Shop,Deny,Deny,Deny
+A075,"Cancel invitation",owner,Deny,Deny,Deny,Shop,Deny,Deny,Deny
+A076,"Accept invitation",self,Deny,Own,Own,Own,Own,Own,Own
+A077,"Change staff access",owner,Deny,Deny,Deny,Shop,Deny,Deny,Deny
+A078,"Open overview",platform.overview,Deny,Deny,Deny,Deny,Deny,Platform,overview
+A079,"List applications",platform.applications,Deny,Deny,Deny,Deny,Deny,Platform,applications
+A080,"Inspect application",platform.applications,Deny,Deny,Deny,Deny,Deny,Platform,applications
+A081,"Decide application",platform.applications,Deny,Deny,Deny,Deny,Deny,Platform,applications
+A082,"Find shops",platform.shops,Deny,Deny,Deny,Deny,Deny,Platform,shops
+A083,"Inspect shop",platform.shops,Deny,Deny,Deny,Deny,Deny,Platform,shops
+A084,"Update shop",platform.shops,Deny,Deny,Deny,Deny,Deny,Platform,shops
+A085,"Review queue",platform.catalog,Deny,Deny,Deny,Deny,Deny,Platform,catalog
+A086,"Compare revision",platform.catalog,Deny,Deny,Deny,Deny,Deny,Platform,catalog
+A087,"Moderate",platform.catalog,Deny,Deny,Deny,Deny,Deny,Platform,catalog
+A088,"View hierarchy",platform.content,Deny,Deny,Deny,Deny,Deny,Platform,content
+A089,"Save category",platform.content,Deny,Deny,Deny,Deny,Deny,Platform,content
+A090,"Find purchases",platform.orders,Deny,Deny,Deny,Deny,Deny,Platform,orders
+A091,"Inspect order",platform.orders,Deny,Deny,Deny,Deny,Deny,Platform,orders
+A092,"Open claims",platform.refunds,Deny,Deny,Deny,Deny,Deny,Platform,refunds
+A093,"Decide claim",platform.refunds,Deny,Deny,Deny,Deny,Deny,Platform,refunds
+A094,"Retry reversal",platform.refunds,Deny,Deny,Deny,Deny,Deny,Platform,refunds
+A095,"Reconcile",platform.finance,Deny,Deny,Deny,Deny,Deny,Platform,finance
+A096,"Run financial report",platform.finance,Deny,Deny,Deny,Deny,Deny,Platform,finance
+A097,"Export report",platform.finance,Deny,Deny,Deny,Deny,Deny,Platform,finance
+A098,"Find credits",platform.settlements,Deny,Deny,Deny,Deny,Deny,Platform,settlements
+A099,"Settle credits",platform.settlements,Deny,Deny,Deny,Deny,Deny,Platform,settlements
+A100,"Retry settlement",platform.settlements,Deny,Deny,Deny,Deny,Deny,Platform,settlements
+A101,"Open reports",platform.feedback,Deny,Deny,Deny,Deny,Deny,Platform,feedback
+A102,"Resolve report",platform.feedback,Deny,Deny,Deny,Deny,Deny,Platform,feedback
+A103,"Inspect accounts",platform.users,Deny,Deny,Deny,Deny,Deny,Platform,users
+A104,"Change status",platform.users,Deny,Deny,Deny,Deny,Deny,Platform,users
+A105,"Assign platform grants",root,Deny,Deny,Deny,Deny,Deny,Platform,Deny
+A106,"Privacy queue",platform.privacy,Deny,Deny,Deny,Deny,Deny,Platform,privacy
+A107,"Resolve privacy request",platform.privacy,Deny,Deny,Deny,Deny,Deny,Platform,privacy
+A108,"List content",platform.content,Deny,Deny,Deny,Deny,Deny,Platform,content
+A109,"Save content",platform.content,Deny,Deny,Deny,Deny,Deny,Platform,content
+A110,"View policy",root,Deny,Deny,Deny,Deny,Deny,Platform,Deny
+A111,"Change markup",root,Deny,Deny,Deny,Deny,Deny,Platform,Deny
+A112,"Save plan",root,Deny,Deny,Deny,Deny,Deny,Platform,Deny
+A113,"Save setting",root,Deny,Deny,Deny,Deny,Deny,Platform,Deny
+A114,"Inspect audit",platform.audit,Deny,Deny,Deny,Deny,Deny,Platform,audit
+A115,"Security activity",platform.security,Deny,Deny,Deny,Deny,Deny,Platform,security
+A116,"System health",platform.health,Deny,Deny,Deny,Deny,Deny,Platform,health

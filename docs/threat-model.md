@@ -1,6 +1,6 @@
 # Threat model
 
-Covers guide 03 D01, D02, D04, SD01 and SD02 for Milestone 1. Review it whenever a trust boundary changes: new provider, new role, uploads (M3), payments (M4). Owner: engineering lead. Next review: start of M2.
+Covers guide 03 D01, D02, D04, SD01 and SD02 for Milestone 1, and Milestone 2 (identity, MFA, seller onboarding, tenancy and platform administration; section "M2 additions" below). Review it whenever a trust boundary changes: new provider, new role, uploads (M3), payments (M4). Owner: engineering lead. The outside review of D01, D02, D04, SD01 and SD02 is still pending (M1 sign-off item) and now covers both milestones. Next review: end of M2.
 
 ## Data flow (D01, SD01)
 
@@ -90,3 +90,75 @@ The app collects no analytics in M1.
 | Shop data         | **I**nformation disclosure across tenants | Medium / High       | Actor from DB records, `authorize()`, repository predicates, composite FKs   | Eng   | Repositories per module still to write                              | `policy.test.ts`, `tests/db`            |
 | API               | **D**enial of service                     | Medium / Medium     | Rate limits, 1 MB action body cap, bounded limiter memory                    | Eng   | In-process limiter is per instance; shared store before scaling out | `security.test.ts`                      |
 | Grants            | **E**levation of privilege                | Low / High          | One-time `bootstrap:admin`; unknown grants dropped; platform scope needs MFA | Eng   | Grant management UI in M2                                           | `build-actor.test.ts`, `policy.test.ts` |
+
+## M2 additions (identity, MFA, onboarding, tenancy, administration)
+
+Design records: ADR-013 to ADR-020 in `docs/decisions.md`. Library behaviour that these controls rely on is pinned by `tests/unit/auth-library-contract.test.ts`.
+
+### New flows and trust boundaries (D01, SD01)
+
+```mermaid
+flowchart LR
+  B[Browser] -- "password, TOTP, CSRF token" --> AUTH["Better Auth /api/auth<br/>sign-in, 2FA challenge"]
+  AUTH -- "after-hook: assurance=MFA, assuredAt" --> SES[("Session")]
+  B -- "X-CSRF-Token, Idempotency-Key" --> API["/api/v1 + Server Actions"]
+  API --> SVC["identity / tenancy services<br/>authorize(), step-up check"]
+  SVC -- "same transaction" --> OUT[("Outbox")] & AUD[("Audit, SecurityEvent")]
+  JOB["jobs:outbox (lease, retry)"] --> OUT
+  JOB --> MAIL["Mailer: console sink (dev) / Resend (pending owner)"]
+  SVC -- "server-generated key, quarantine" --> EVD[("Evidence storage<br/>local disk (dev/CI) / R2 private (pending)")]
+  SVC -- "short-lived link after fresh check" --> B
+  OP["Operator CLI<br/>bootstrap:admin, recover:mfa"] -- "direct DB, audited" --> SES & AUD
+```
+
+New trust changes:
+
+- A password session has `assurance = PASSWORD` until a second factor is verified server-side.
+- An invitation token proves only possession of a link. Acceptance also requires a signed-in account whose verified email matches.
+- Evidence files cross from the applicant into private storage and leave only through a fresh permission check.
+- Operator commands bypass the web tier, so each refuses unless its preconditions hold and writes an audit row.
+
+**Traced sensitive operation (M2): a reviewer approves a seller application.**
+
+1. The reviewer signs in with password and TOTP. The hook marks the new session MFA.
+2. `/admin/applications/{id}` needs `PLATFORM_CONSOLE_ENABLED`, the `applications` grant and MFA assurance.
+3. The decision write needs the CSRF token, an idempotency key, the expected application version and a reason. The service rejects a reviewer who is the applicant, and so does a database trigger.
+4. One serializable transaction creates the shop (SETUP), the owner membership, the decision, an audit row with redacted before and after values and the outbox notice. A repeated approval returns 409, and exactly one shop exists.
+
+### Sensitive data added (D02)
+
+| Data                                             | Where it lives                              | Who can read                                    | Expiry / deletion                                                                                                        |
+| ------------------------------------------------ | ------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| TOTP secret, backup codes                        | `TwoFactor` (encrypted by Better Auth)      | Nobody (verify only)                            | Deleted on MFA disable or assisted reset                                                                                 |
+| Invitation token                                 | SHA-256 digest in `Invitation`; email link  | Recipient                                       | Expiry; single use; cancelled invitations cannot be redeemed                                                             |
+| Seller evidence (identity or business documents) | Private storage + `Media`/`Evidence`        | Applicant; reviewer assigned to the application | Configurable retention, values pending owner confirmation (`docs/evidence-handling.md`); quarantine purge after 24 hours |
+| Security events                                  | `SecurityEvent` (email as HMAC digest only) | Platform `security` grant (viewer in M5)        | Retention policy in M5                                                                                                   |
+| Audit before/after                               | `Audit` (append-only)                       | Platform `audit` grant (viewer in M5)           | Redacted at write time; retention policy in M5                                                                           |
+
+### Abuse cases (D04)
+
+| Abuse case                                          | Preventive control                                                                                                                                    | Test                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Account enumeration at registration                 | Verification required everywhere; identical duplicate response; existing holder notified by mail (ADR-013)                                            | `auth-library-contract.test.ts`; registration e2e (Phase 3)   |
+| Credential stuffing and password spraying           | Per-account HMAC-keyed throttle, per-source and service-wide limits in PostgreSQL (ADR-019); breached-password list                                   | Limiter DB tests; sign-in e2e (Phase 3)                       |
+| Brute-forcing TOTP at step-up with a stolen session | Piththala step-up limiter (the plugin does not count these attempts) and code-reuse refusal (ADR-015)                                                 | Contract test proves the gap; step-up limiter tests (Phase 4) |
+| Skipping MFA with "trust this device"               | `trustDevice` forced off by a before-hook                                                                                                             | Phase 4 test                                                  |
+| MFA-reset social engineering or self-approval       | Assisted reset needs another platform account with `users`, fresh MFA, strict grant dominance and a reason; never self; email reset never removes MFA | Phase 4 recovery tests, X14                                   |
+| Lower-privileged staff taking over a higher account | Dominance rule; shop roles cannot touch accounts; only root assigns platform grants; no self-escalation                                               | Phase 4 and 7 tests, X15                                      |
+| Self-approval of a seller application               | Service check plus database trigger on `Decision`                                                                                                     | Phase 5 DB and service tests                                  |
+| Double approval creating two shops                  | Serializable transaction, unique `Shop.applicationId`, idempotency key                                                                                | Concurrent approval test (Phase 5)                            |
+| Invitation token theft or reuse                     | Digest-only storage, expiry, single use by conditional update, verified-email match                                                                   | Invitation race and expiry tests (Phase 6)                    |
+| Tenant switching by editing the shop cookie or IDs  | Cookie validated against DB memberships; repository `shopId` predicates; 404 outside scope; composite FKs                                             | X10 across three shops (Phase 6, 8)                           |
+| Evidence leakage or malicious upload                | Server-generated keys, signature and MIME checks, quarantine, owner or assigned reviewer only, short-lived links, retention purge                     | X16 (Phase 5)                                                 |
+| Opening privileged consoles by accident             | `PLATFORM_CONSOLE_ENABLED` off by default (ADR-020) plus grants plus MFA                                                                              | Phase 4 and 7 denial tests, X27                               |
+
+### STRIDE additions (SD02)
+
+| Component            | Threat                                              | Likelihood / impact | Mitigation                                                                    | Remaining risk                                  | Test          |
+| -------------------- | --------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- | ------------- |
+| Two-factor challenge | **S**poofing: replay of a challenge cookie          | Low / High          | Challenge value consumed on use; fresh session on success                     | None known                                      | Contract test |
+| Decision records     | **T**ampering: stale or forged decision             | Medium / High       | Expected version, CSRF token, idempotency key, server-derived reviewer        | —                                               | Phase 5       |
+| Grant changes        | **R**epudiation                                     | Low / High          | Audit with actor, reason, redacted before/after and trace ID; denials audited | Audit viewer arrives in M5                      | Phase 7       |
+| Evidence             | **I**nformation disclosure                          | Medium / High       | Private storage, fresh permission per link, short expiry                      | Local disk adapter only until R2 is provisioned | Phase 5       |
+| Sign-in              | **D**enial of service through lockout of a victim   | Medium / Medium     | Increasing delays, no permanent lockout, per-source limits                    | Shared NAT users share the source limit         | Phase 3       |
+| Platform grants      | **E**levation through MFA reset or grant assignment | Low / High          | Dominance rule, root-only assignment, step-up, last-root protection           | Single operator holds CLI recovery              | Phase 4, 7    |
