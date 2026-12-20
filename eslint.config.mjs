@@ -24,19 +24,40 @@ const serverInfrastructure = {
   message: "Shared components stay presentation-only. Load data in a server page or service and pass props (02 FS04).",
 };
 
+// Pages live under a locale prefix (10 SEO08); next/link would drop it.
+const localeLinks = [
+  { name: "next/link", message: "Use Link from @/i18n/navigation so the URL keeps its /en, /si or /ta prefix." },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
     files: ["src/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [repositoryIsPrivate] }],
+      "no-restricted-imports": ["error", { paths: localeLinks, patterns: [repositoryIsPrivate] }],
       "import/no-cycle": ["error", { ignoreExternal: true }], // 02 FS07
     },
   },
   {
+    // 01 CODE03: a long function is a review cue, not an error. 01 CODE09: no debug output in app code.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.ts"],
+    rules: {
+      "max-lines-per-function": ["warn", { max: 40, skipBlankLines: true, skipComments: true }],
+      "no-console": "error",
+    },
+  },
+  {
+    // Operator CLI output and the development mail transport print to the console on purpose.
+    files: ["src/jobs/**/*.ts", "src/integrations/mail/index.ts"],
+    rules: { "no-console": "off" },
+  },
+  {
     files: ["src/components/**/*.{ts,tsx}"],
-    rules: { "no-restricted-imports": ["error", { patterns: [repositoryIsPrivate, serverInfrastructure] }] },
+    rules: {
+      "no-restricted-imports": ["error", { paths: localeLinks, patterns: [repositoryIsPrivate, serverInfrastructure] }],
+    },
   },
   {
     files: ["src/app/**/*.{ts,tsx}"],
@@ -45,6 +66,7 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
+          paths: localeLinks,
           patterns: [
             repositoryIsPrivate,
             {
