@@ -19,18 +19,20 @@ datasource db {
 // ───────────────────────────── D01 Identity ─────────────────────────────
 
 model User {
-  id             String   @id @default(uuid()) @db.Uuid
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
-  version        Int      @default(1)
-  email          String   @unique
-  emailVerified  Boolean  @default(false) // Better Auth: replaces spec `verified DateTime?`
-  image          String?
-  name           String
-  state          String   @default("ACTIVE")
-  locale         String   @default("en")
-  sessionVersion Int      @default(0)
-  mfaRequired    Boolean  @default(false)
+  id               String   @id @default(uuid()) @db.Uuid
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+  version          Int      @default(1)
+  email            String   @unique
+  emailVerified    Boolean  @default(false) // Better Auth: replaces spec `verified DateTime?`
+  image            String?
+  name             String
+  state            String   @default("ACTIVE")
+  locale           String   @default("en")
+  sessionVersion   Int      @default(0)
+  mfaRequired      Boolean  @default(false)
+  /// Better Auth two-factor plugin (ADR-015): true once a TOTP factor is verified.
+  twoFactorEnabled Boolean  @default(false)
 
   identities      Identity[]
   sessions        Session[]
@@ -61,6 +63,7 @@ model User {
   settings        Setting[]
   audits          Audit[]
   securityEvents  SecurityEvent[]
+  twoFactors      TwoFactor[]
 }
 
 /// Better Auth "account". Spec Identity: unique (provider, subject).
@@ -96,6 +99,8 @@ model Session {
   expires   DateTime  @db.Timestamptz(3)
   revoked   DateTime? @db.Timestamptz(3)
   assurance String    @default("PASSWORD")
+  /// When MFA was last verified on this session; set only by the server two-factor hook (ADR-014).
+  assuredAt DateTime? @db.Timestamptz(3)
   ipAddress String?
   userAgent String?
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -113,6 +118,43 @@ model Verification {
   expires    DateTime @db.Timestamptz(3)
 
   @@index([identifier])
+}
+
+/// Better Auth two-factor plugin (ADR-015). The secret and backup codes are encrypted by the library.
+model TwoFactor {
+  id                      String    @id @default(uuid()) @db.Uuid
+  createdAt               DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime  @updatedAt @db.Timestamptz(3)
+  version                 Int       @default(1)
+  userId                  String    @db.Uuid
+  secret                  String
+  backupCodes             String
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(3)
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// One enrolment per user (ADR-015): a second secret could not be revoked by resetting the first.
+  @@unique([userId])
+  @@index([secret])
+}
+
+/// Better Auth database rate-limit storage (ADR-019): sliding window per key.
+model RateLimit {
+  id          String @id @default(uuid()) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+/// Application fixed-window rate limiter store (ADR-019), shared by every instance.
+model RateBucket {
+  id      String   @id @default(uuid()) @db.Uuid
+  key     String   @unique
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
 }
 
 /// Application one-time tokens (spec D01). Stores digests only.
@@ -381,6 +423,9 @@ model Media {
   checksum      String
   visibility    String         @default("PRIVATE")
   state         String         @default("PENDING")
+  /// Retention (owner requirement 6): when the object becomes due for deletion, and when it was deleted.
+  deleteAfter   DateTime?      @db.Timestamptz(3)
+  deleted       DateTime?      @db.Timestamptz(3)
   owner         User           @relation(fields: [ownerId], references: [id])
   shop          Shop?          @relation(fields: [shopId], references: [id])
   categories    Category[]
@@ -1139,17 +1184,20 @@ model Audit {
 }
 
 model SecurityEvent {
-  id        String   @id @default(uuid()) @db.Uuid
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
-  version   Int      @default(1)
-  userId    String?  @db.Uuid
-  kind      String
-  outcome   String
-  traceId   String
-  user      User?    @relation(fields: [userId], references: [id])
+  id            String   @id @default(uuid()) @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  version       Int      @default(1)
+  userId        String?  @db.Uuid
+  kind          String
+  outcome       String
+  traceId       String
+  /// HMAC of the normalized email for events without a known user (throttling, ADR-019). Never the raw email.
+  subjectDigest String?
+  user          User?    @relation(fields: [userId], references: [id])
 
   @@index([userId])
+  @@index([kind, subjectDigest, createdAt])
 }
 
 model Idempotency {

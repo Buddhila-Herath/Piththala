@@ -33,6 +33,10 @@ describe("02 FS03: shared code is limited to named modules with real consumers",
     "src/lib/security/upload.ts": "M3 media uploads",
     "src/lib/money.ts": "M4 checkout totals",
     "src/lib/security/csv.ts": "M5 exports",
+    "src/lib/audit/index.ts": "M2 Phase 3 identity events",
+    "src/lib/idempotency.ts": "M2 Phase 3 identity writes",
+    "src/lib/outbox-runner.ts": "M2 Phase 3 auth mail",
+    "src/lib/security/csrf.ts": "M2 Phase 3 identity writes",
   };
 
   it("imports every shared src/lib module from somewhere else in the app, apart from the named exceptions", () => {

@@ -55,7 +55,9 @@
     "conflict": "This changed since you opened it. Review the latest version and try again.",
     "validation": "Please check the highlighted fields.",
     "rate_limited": "Too many requests. Please wait a moment.",
-    "internal": "Something went wrong on our side."
+    "internal": "Something went wrong on our side.",
+    "csrf": "Your session check failed. Reload the page and try again.",
+    "idempotencyMismatch": "This request key was already used for a different request."
   },
   "access": {
     "signInTitle": "Sign in to continue",
@@ -76,5 +78,69 @@
     "reference": "Support reference",
     "retry": "Try again",
     "home": "Back to home"
+  },
+  "mail": {
+    "common": {
+      "greeting": "Hello {name},",
+      "ignore": "If you did not request this, you can ignore this email. Nothing will change.",
+      "noReply": "Piththala will never ask for your password or security codes by email.",
+      "linkHint": "If the button does not work, copy this link into your browser:",
+      "signoff": "Piththala — Sri Lankan brass, made by hand"
+    },
+    "verifyEmail": {
+      "subject": "Confirm your Piththala email address",
+      "body": "Confirm your email address to finish setting up your account. This link expires in {hours} hours.",
+      "action": "Confirm email"
+    },
+    "resetPassword": {
+      "subject": "Reset your Piththala password",
+      "body": "We received a request to reset your password. This link expires in {minutes} minutes and works once.",
+      "action": "Choose a new password"
+    },
+    "existingAccount": {
+      "subject": "Someone tried to register with your email",
+      "body": "Someone tried to create a new Piththala account with this email address, but you already have one. If it was you, sign in or reset your password.",
+      "action": "Sign in"
+    },
+    "passwordChanged": {
+      "subject": "Your Piththala password was changed",
+      "body": "Your password was changed and your other sessions were signed out. If this was not you, reset your password now."
+    },
+    "mfaEnabled": {
+      "subject": "Two-step verification is on",
+      "body": "Two-step verification was turned on for your account. Keep your backup codes somewhere safe."
+    },
+    "mfaDisabled": {
+      "subject": "Two-step verification was turned off",
+      "body": "Two-step verification was turned off for your account. If this was not you, reset your password and turn it back on."
+    },
+    "mfaReset": {
+      "subject": "Your two-step verification was reset",
+      "body": "An administrator reset two-step verification on your account after a recovery request. All sessions were signed out. You must set it up again at your next sign-in."
+    },
+    "backupCodeUsed": {
+      "subject": "A backup code was used to sign in",
+      "body": "A backup code was used to sign in to your account. Set up two-step verification again. If this was not you, reset your password now."
+    },
+    "invitation": {
+      "subject": "{shop} invited you to their Piththala team",
+      "body": "{shop} invited you to help run their shop on Piththala. Sign in with this email address to accept. The invitation expires in {days} days.",
+      "action": "View invitation"
+    }
+  },
+  "forms": {
+    "required": "required",
+    "summaryTitle": "Please fix the following",
+    "submitting": "Please wait…",
+    "errors": {
+      "required": "Enter a value.",
+      "email": "Enter an email address like name@example.com.",
+      "invalid": "Check this value.",
+      "tooLong": "This is too long.",
+      "passwordLength": "Use 10 to 128 characters.",
+      "passwordCommon": "This password is too common or has appeared in a data breach. Choose another.",
+      "passwordMismatch": "The passwords do not match.",
+      "code": "Enter the 6-digit code from your app, or a backup code."
+    }
   }
 }

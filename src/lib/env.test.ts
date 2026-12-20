@@ -12,6 +12,8 @@ describe("env validation (P29 misconfiguration)", () => {
   });
 
   async function load(vars: Record<string, string>) {
+    vi.unstubAllEnvs();
+    vi.resetModules(); // env() caches per module instance
     for (const [k, v] of Object.entries({ ...base, ...vars })) vi.stubEnv(k, v);
     const { env } = await import("./env");
     return env();
@@ -30,5 +32,33 @@ describe("env validation (P29 misconfiguration)", () => {
 
   it("refuses demo access in production", async () => {
     await expect(load({ NODE_ENV: "production", DEMO_ACCESS: "true" })).rejects.toThrow(/DEMO_ACCESS/);
+  });
+
+  it("treats an unset DEPLOYMENT_ENV on a production build as production (X27)", async () => {
+    await expect(load({ NODE_ENV: "production" })).rejects.toThrow(/MAIL_TRANSPORT must be resend/);
+    await expect(load({ NODE_ENV: "production", MAIL_TRANSPORT: "capture" })).rejects.toThrow(/resend/);
+  });
+
+  it("allows DEPLOYMENT_ENV=test only on a loopback APP_URL (X27)", async () => {
+    const e = await load({ NODE_ENV: "production", DEPLOYMENT_ENV: "test", MAIL_TRANSPORT: "capture" });
+    expect(e.DEPLOYMENT_ENV).toBe("test");
+    await expect(
+      load({ NODE_ENV: "production", DEPLOYMENT_ENV: "test", APP_URL: "https://piththala.example" }),
+    ).rejects.toThrow(/loopback/);
+    // A production build cannot dodge the production checks by calling itself "development" either.
+    await expect(
+      load({ NODE_ENV: "production", DEPLOYMENT_ENV: "development", APP_URL: "https://piththala.example" }),
+    ).rejects.toThrow(/loopback/);
+  });
+
+  it("requires private R2 evidence storage and a Resend key in production", async () => {
+    const prod = { NODE_ENV: "production", DEPLOYMENT_ENV: "production", MAIL_TRANSPORT: "resend" };
+    await expect(load(prod)).rejects.toThrow(/RESEND_API_KEY/);
+    await expect(load({ ...prod, RESEND_API_KEY: "re_test_marker" })).rejects.toThrow(/EVIDENCE_STORAGE/);
+  });
+
+  it("keeps the platform console disabled unless explicitly enabled (ADR-020)", async () => {
+    expect((await load({})).PLATFORM_CONSOLE_ENABLED).toBe(false);
+    expect((await load({ PLATFORM_CONSOLE_ENABLED: "true" })).PLATFORM_CONSOLE_ENABLED).toBe(true);
   });
 });

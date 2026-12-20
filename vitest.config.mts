@@ -19,13 +19,27 @@ export default defineConfig({
     // they are a floor for review, not proof that assertions are meaningful.
     coverage: {
       provider: "v8",
-      include: ["src/lib/**/*.ts", "src/i18n/locale-path.ts"],
+      include: [
+        "src/lib/**/*.ts",
+        "src/modules/**/*.ts",
+        "src/integrations/mail/templates.ts",
+        "src/i18n/locale-path.ts",
+      ],
       exclude: [
-        "src/lib/**/*.test.ts",
+        "src/**/*.test.ts",
         "src/lib/db.ts",
         "src/lib/auth.ts",
         "src/lib/utils.ts",
         "src/lib/authz/page-guard.ts",
+        // Exercised against a real PostgreSQL by `npm run test:db` (tests/db/foundations.test.ts),
+        // not by unit tests; counting them here would only measure mocks.
+        "src/lib/audit/index.ts",
+        "src/lib/idempotency.ts",
+        "src/lib/outbox.ts",
+        "src/lib/outbox-runner.ts",
+        "src/lib/security/shared-limit.ts",
+        // Request-bound (next/headers, Better Auth session); covered by the browser suites.
+        "src/modules/*/service.ts",
       ],
       reporter: ["text-summary", "json-summary", "html"],
       thresholds: { lines: 80, branches: 75 },

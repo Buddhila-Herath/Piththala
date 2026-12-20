@@ -11,28 +11,31 @@ Guide 05 for Milestone 1. Engine: PostgreSQL on Neon (ADR-003), Prisma 7 with th
 | Money               | `BigInt` LKR minor units; rates in basis points; CHECKs reject negatives (ADR-005, `prisma/sql/rules.sql`)                                                                             |
 | Time                | `timestamptz(3)` in UTC for every instant; display uses `Asia/Colombo`                                                                                                                 |
 | Audit columns       | `createdAt` (DB default), `updatedAt` (Prisma), `version` (optimistic concurrency, CHECK ≥ 1)                                                                                          |
-| Append-only history | `Posting`, `Audit` and `Movement` reject UPDATE and DELETE by trigger                                                                                                                  |
+| Append-only history | `Posting`, `Audit`, `Movement` and `Decision` reject UPDATE and DELETE by trigger                                                                                                      |
 | Unknown vs empty    | Optional columns are nullable (`?`); required text is `NOT NULL` with no empty default                                                                                                 |
 
 ## Entity summary (DD01, design review record)
 
-| Area             | Tables                                                                                                     | Owner / tenant key                                  | Sensitive fields                                    | Source of truth               |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------- | ----------------------------- |
-| Identity         | User, Identity, Session, Verification, Token, Address, PrivacyRequest, PlatformGrant                       | `userId`                                            | email, password hash, session token, address, phone | Better Auth + identity module |
-| Tenancy          | Application, Decision, Evidence, Shop, Membership, ShopGrant, Invitation, Plan                             | `shopId` / `userId`                                 | application contact, evidence media                 | tenancy module                |
-| Catalog          | Category, Product, Revision, Variant, Offer, ProductImage, Media, Translation, Collection, Article         | `shopId` (composite FK `Variant_shop_product_fkey`) | none                                                | catalog module                |
-| Inventory        | Stock, Reservation, Movement                                                                               | `shopId` via variant                                | none                                                | inventory module              |
-| Orders           | Cart, CartLine, Quote, Purchase, Suborder, OrderLine, Idempotency                                          | buyer `userId`, `shopId` per suborder               | delivery address snapshot                           | orders module                 |
-| Finance          | Payment, PaymentEvent, Journal, Posting, Payable, Settlement, Allocation, Refund, RefundLine, MarkupPolicy | `shopId`                                            | payment references (simulated)                      | finance module                |
-| Feedback and ops | Review, Reply, Report, Claim, ClaimLine, StatusEvent, Notice, Outbox, Audit, SecurityEvent, Setting        | varies                                              | none beyond IDs                                     | each module                   |
+| Area             | Tables                                                                                                                 | Owner / tenant key                                  | Sensitive fields                                    | Source of truth               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------- | ----------------------------- |
+| Identity         | User, Identity, Session, Verification, TwoFactor, Token, Address, PrivacyRequest, PlatformGrant, RateLimit, RateBucket | `userId`                                            | email, password hash, session token, address, phone | Better Auth + identity module |
+| Tenancy          | Application, Decision, Evidence, Shop, Membership, ShopGrant, Invitation, Plan                                         | `shopId` / `userId`                                 | application contact, evidence media                 | tenancy module                |
+| Catalog          | Category, Product, Revision, Variant, Offer, ProductImage, Media, Translation, Collection, Article                     | `shopId` (composite FK `Variant_shop_product_fkey`) | none                                                | catalog module                |
+| Inventory        | Stock, Reservation, Movement                                                                                           | `shopId` via variant                                | none                                                | inventory module              |
+| Orders           | Cart, CartLine, Quote, Purchase, Suborder, OrderLine, Idempotency                                                      | buyer `userId`, `shopId` per suborder               | delivery address snapshot                           | orders module                 |
+| Finance          | Payment, PaymentEvent, Journal, Posting, Payable, Settlement, Allocation, Refund, RefundLine, MarkupPolicy             | `shopId`                                            | payment references (simulated)                      | finance module                |
+| Feedback and ops | Review, Reply, Report, Claim, ClaimLine, StatusEvent, Notice, Outbox, Audit, SecurityEvent, Setting                    | varies                                              | none beyond IDs                                     | each module                   |
 
 Expected row counts, frequent queries and retention per entity are filled in as each module ships (M2–M5).
 
 ## Integrity (DD04, DD07, DD08)
 
-- Foreign keys, unique keys and nullability come from `schema.prisma`. CHECKs, partial unique indexes and triggers that Prisma cannot model live in `prisma/sql/rules.sql`, applied by migration `20261220000100_integrity_rules`.
+- Foreign keys, unique keys and nullability come from `schema.prisma`. CHECKs, partial unique indexes and triggers that Prisma cannot model live in `prisma/sql/rules.sql`, applied by migration `20261220000100_integrity_rules` and, for M2, `20261220000400_m2_identity_tenancy`.
 - Tenant integrity: `Product` has a unique key on `(shopId, id)`, and `Variant` references it with `(shopId, productId)`, so a variant cannot point at another shop's product. SKUs are unique per shop.
-- **Tested:** `npm run test:db` (`tests/db/integrity.test.ts`) runs against a migrated disposable database. It checks that every rule in `rules.sql` exists and that cross-tenant references, duplicate SKUs, out-of-range values, a second primary address and edits to the audit log are all rejected.
+- M2 rules (ADR-014 to ADR-017): allowlisted states, roles, decisions and session assurance; one OWNER membership per shop; one open invitation per shop and email, stored in lower case; evidence media can never be public; an applicant can never review their own application (trigger `Decision_not_self_review`); decisions are append-only; one two-factor enrolment per user; a partial index for evidence due for retention deletion.
+- **Tested:** `npm run test:db` runs against a migrated disposable database.
+  - `tests/db/integrity.test.ts` checks that every rule in `rules.sql` exists and that cross-tenant references, duplicate SKUs, out-of-range values, a second primary address, edits to the audit log and each M2 rule violation are rejected, with positive controls.
+  - `tests/db/foundations.test.ts` exercises the idempotency service, the shared rate limiter, the outbox and the audit writers against the same database, including concurrent duplicates and concurrent workers.
 
 ## Indexes (DD09, 04 D02)
 
@@ -46,7 +49,7 @@ Every foreign key column has an index. Composite indexes match planned queries: 
 4. CI (`database` job) runs `prisma migrate deploy` on an empty PostgreSQL 18, then `npm run db:drift`. That compares the live database with `schema.prisma` and fails with exit code 2 on any difference. Then it runs `npm run test:db`.
 5. Production: `npm run db:deploy` with the direct (non-pooled) URL, after a Neon branch snapshot.
 
-Verified 2026-12-20: fresh install on PostgreSQL 18.0 applied all 3 migrations; drift check reported no difference (exit 0); adding a stray column made it exit 2.
+Verified 2026-12-20: fresh install on PostgreSQL 18.0 applied all 3 migrations; drift check reported no difference (exit 0); adding a stray column made it exit 2. Re-verified for M2 Phase 2: fresh install of all 5 migrations on PostgreSQL 18, drift exit 0, `test:db` 35/35.
 
 ## Runtime (DBM05–DBM08)
 

@@ -92,6 +92,13 @@ export const SUBORDER_STATES = [
 ] as const;
 export const USER_STATES = ["ACTIVE", "SUSPENDED", "ARCHIVED"] as const;
 export const MEMBERSHIP_ROLES = ["OWNER", "STAFF"] as const;
+export const MEMBERSHIP_STATES = ["ACTIVE", "DISABLED"] as const;
+/** Session assurance (ADR-014): MFA only after server-side two-factor verification. */
+export const SESSION_ASSURANCES = ["PASSWORD", "MFA"] as const;
+export const OUTBOX_STATES = ["READY", "LEASED", "SENT", "FAILED"] as const;
+/** Media review states: PENDING is quarantine; only CLEAN or APPROVED objects may be served. */
+export const MEDIA_STATES = ["PENDING", "CLEAN", "APPROVED", "REJECTED", "DELETED"] as const;
+export const MEDIA_VISIBILITIES = ["PRIVATE", "PUBLIC"] as const;
 
 /** Sri Lanka's 25 administrative districts, used for shipping rules and maker search. */
 export const DISTRICTS = [

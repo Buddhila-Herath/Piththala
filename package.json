@@ -24,6 +24,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "bootstrap:admin": "tsx src/jobs/bootstrap-admin.ts",
+    "jobs:outbox": "tsx --conditions=react-server src/jobs/outbox.ts",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
     "compliance:check": "node scripts/check-compliance.mjs"
   },
@@ -53,6 +54,7 @@
     "server-only": "^0.0.1",
     "sharp": "^0.35.6",
     "tailwind-merge": "^3.7.3",
+    "use-intl": "4.16.2",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },

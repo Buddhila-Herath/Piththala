@@ -23,6 +23,9 @@ jobs:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       BETTER_AUTH_SECRET: ci-placeholder-secret-not-used-anywhere-0123456789
       APP_URL: http://localhost:3000
+      # ADR-018/X27: a production build on a loopback URL, mail captured to files and never delivered.
+      DEPLOYMENT_ENV: test
+      MAIL_TRANSPORT: capture
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,6 +115,9 @@ jobs:
       DIRECT_URL: postgresql://ci:ci@localhost:5432/piththala_e2e
       BETTER_AUTH_SECRET: ci-placeholder-secret-not-used-anywhere-0123456789
       APP_URL: http://localhost:3000
+      # ADR-018/X27: a production build on a loopback URL, mail captured to files and never delivered.
+      DEPLOYMENT_ENV: test
+      MAIL_TRANSPORT: capture
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
