@@ -11,7 +11,7 @@ flowchart LR
     BOT[Crawler / attacker]
   end
   subgraph App["Trust boundary: Next.js server (one deployable)"]
-    PX["proxy.ts<br/>request ID, CSP nonce,<br/>origin check, rate limit"]
+    PX["proxy.ts<br/>trace ID, CSP nonce,<br/>origin check, rate limit"]
     PG["Pages and Server Actions<br/>guardPage(): 401/403"]
     API["Route handlers /api/v1<br/>route(): RFC 9457 errors"]
     AUTH["Better Auth /api/auth<br/>sessions, Argon2id"]

@@ -1,0 +1,111 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Piththala API",
+    "version": "1.0.0-m1",
+    "description": "Public contract for /api/v1 (06 API01). Conventions: JSON field names are camelCase; instants are RFC 3339 UTC strings; money is LKR minor units as a base-10 string; identifiers are UUIDs. Optional fields are omitted rather than null unless a schema says nullable. Every response carries x-request-id, the same value as traceId in problems and server logs. Errors use RFC 9457 application/problem+json. Authentication is a Better Auth session cookie (HttpOnly). Unsafe methods require a same-origin request; cross-origin requests get 403. Rate limits per client: 300 reads and 60 writes per minute, 429 with Retry-After. API responses are not cacheable (Cache-Control: no-store). Breaking changes require /api/v2 (06 API03)."
+  },
+  "servers": [{ "url": "/api/v1" }],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Liveness and database reachability",
+        "description": "Public. Returns no configuration or personal data. 503 when the database is unreachable.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Server and database reachable",
+            "headers": { "x-request-id": { "$ref": "#/components/headers/TraceId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" },
+                "example": { "status": "ok", "database": "ok", "latencyMs": 77 }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unreachable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" },
+                "example": { "status": "degraded", "database": "unreachable", "latencyMs": 5012 }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "TraceId": {
+        "description": "Server-generated trace ID; equals traceId in problem bodies and logs. Client-supplied values are replaced.",
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9-]{8,64}$" }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "database", "latencyMs"],
+        "properties": {
+          "status": { "type": "string", "enum": ["ok", "degraded"] },
+          "database": { "type": "string", "enum": ["ok", "unreachable"] },
+          "latencyMs": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "FieldProblem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "code"],
+        "properties": {
+          "field": { "type": "string", "description": "Dotted input path, or _ for the whole body" },
+          "code": { "type": "string", "description": "Validator issue code, e.g. too_small, invalid_format" }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details with Piththala extensions (07 ERR01). Clients branch on code, never on title.",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "messageKey", "traceId"],
+        "properties": {
+          "type": { "type": "string", "format": "uri", "examples": ["urn:piththala:problem:validation"] },
+          "title": { "type": "string" },
+          "status": { "type": "integer", "enum": [400, 401, 403, 404, 409, 412, 422, 429, 500] },
+          "code": {
+            "type": "string",
+            "enum": ["UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "CONFLICT", "VALIDATION", "RATE_LIMITED", "INTERNAL"]
+          },
+          "messageKey": { "type": "string", "description": "Localized message key (en, si, ta)" },
+          "errors": { "type": "array", "items": { "$ref": "#/components/schemas/FieldProblem" } },
+          "traceId": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "RateLimited": {
+        "description": "Too many requests",
+        "headers": { "Retry-After": { "schema": { "type": "integer" } } },
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" },
+            "example": {
+              "type": "urn:piththala:problem:rate-limited",
+              "title": "Too many requests",
+              "status": 429,
+              "code": "RATE_LIMITED",
+              "messageKey": "errors.rate_limited",
+              "traceId": "0b6c4f1e-3a2d-4c5b-9e8f-112233445566"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Cross-origin write or missing permission",
+        "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+      }
+    }
+  }
+}
