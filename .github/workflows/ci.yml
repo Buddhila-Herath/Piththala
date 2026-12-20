@@ -41,8 +41,8 @@ jobs:
         run: npm run lint
       - name: Type check
         run: npm run typecheck
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests with coverage thresholds (09 QA03)
+        run: npm run test:coverage
       - name: Dependency audit (high and above)
         run: npm audit --audit-level=high --omit=dev
       - name: Build
@@ -87,6 +87,46 @@ jobs:
         run: npm run db:drift
       - name: Integrity tests
         run: npm run test:db
+
+  # 09 QA06/QA07: critical journeys, security headers, contract and accessibility in a real browser
+  # against a production build and a migrated PostgreSQL.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: piththala_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/piththala_e2e
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/piththala_e2e
+      BETTER_AUTH_SECRET: ci-placeholder-secret-not-used-anywhere-0123456789
+      APP_URL: http://localhost:3000
+      SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install (lockfile only)
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Migrate
+        run: npx prisma migrate deploy
+      - name: Build
+        run: npm run build
+      - name: Browser tests (mobile 390 and desktop 1440)
+        run: npm run test:e2e
 
   secrets-scan:
     runs-on: ubuntu-latest
