@@ -63,3 +63,14 @@ The app uses a **feature-first modular monolith** inside the Next.js conventions
 | Shared server code             | `src/lib/<named-module>/`                                          | Only stable concepts with real consumers (money, errors, security)                                       |
 
 `import/no-cycle` and `no-restricted-imports` in `eslint.config.mjs` enforce the boundaries (02 FS07).
+
+## ADR-009 Form contract (08, for M2 onwards)
+
+Every form has one Zod schema in its module, used by React Hook Form (`@hookform/resolvers/zod`) in the browser and parsed again in the Server Action or route handler, which decides (FORM01, FORM13). Rules the first forms (sign-up, sign-in, seller application) must meet:
+
+- Visible labels, required markers, the right `type`/`inputMode`/`autocomplete` tokens, paste and password managers allowed (FORM02, A11Y06).
+- Unicode names and Sri Lankan address formats accepted. Passwords and identifiers are never trimmed or case-folded (FORM03).
+- Phone numbers stored as strings in E.164; dates parsed with an explicit `Asia/Colombo` zone (FORM04).
+- Validate on blur and submit, not while typing or during IME composition (FORM06). This matters for Sinhala and Tamil input.
+- Errors: `aria-invalid` + `aria-describedby` per field, and a focused error summary for long forms. Server 422 `errors[].field` maps to the same fields (FORM07, 07 ERR01).
+- Keep input after failure, disable repeat submits while pending, and send an `Idempotency-Key` where duplicates matter (FORM08).
