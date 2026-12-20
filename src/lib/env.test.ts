@@ -1,6 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// Variables these tests reason about are blanked (env() reads blank as unset), so the runner's own
+// environment, such as CI's DEPLOYMENT_ENV=test, can never decide an outcome.
+const cleared = Object.fromEntries(
+  [
+    "APP_URL",
+    "DEPLOYMENT_ENV",
+    "MAIL_TRANSPORT",
+    "RESEND_API_KEY",
+    "EVIDENCE_STORAGE",
+    "PLATFORM_CONSOLE_ENABLED",
+    "DEMO_ACCESS",
+    "R2_PUBLIC_URL",
+    "SENTRY_DSN",
+  ].map((k) => [k, ""]),
+);
+
 const base = {
+  ...cleared,
+  NODE_ENV: "test",
   DATABASE_URL: "postgresql://u:p@localhost:5432/db",
   BETTER_AUTH_SECRET: "x".repeat(40),
 };
