@@ -74,3 +74,9 @@ Every form has one Zod schema in its module, used by React Hook Form (`@hookform
 - Validate on blur and submit, not while typing or during IME composition (FORM06). This matters for Sinhala and Tamil input.
 - Errors: `aria-invalid` + `aria-describedby` per field, and a focused error summary for long forms. Server 422 `errors[].field` maps to the same fields (FORM07, 07 ERR01).
 - Keep input after failure, disable repeat submits while pending, and send an `Idempotency-Key` where duplicates matter (FORM08).
+
+## ADR-010 Error contract and trace ID (amends spec p.10, D-models, A114)
+
+API errors use RFC 9457 `application/problem+json` with the extensions `code`, `messageKey`, `errors[{field, code}]` and `traceId`. The correlation value has one name, `traceId`. It travels in the `x-request-id` header and is stored in the `traceId` field of logs and the `traceId` column of `Audit` and `SecurityEvent` (migration `20261220000300_trace_id_naming`). The Next.js error `digest` is a separate ID that `src/instrumentation.ts` logs next to the `traceId`.
+
+`Piththala-Master-Specification.docx` carries these amendments as tracked changes (author "Claude", 2026-12-20) for the owner to accept. **`Piththala-Master-Specification.pdf` is now out of date.** No converter was available to regenerate it. Export it from Word after accepting the changes.
