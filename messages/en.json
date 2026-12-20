@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "title": "Piththala — Sri Lankan brass, from the workshop",
+    "description": "Handcrafted Sri Lankan brass from independent workshops."
+  },
+  "nav": {
+    "home": "Home",
+    "marketplace": "Marketplace",
+    "makers": "Makers",
+    "journal": "Journal",
+    "saved": "Saved",
+    "bag": "Bag",
+    "account": "Account",
+    "sell": "Sell",
+    "search": "Search brass pieces",
+    "menu": "Menu",
+    "language": "Language",
+    "theme": "Theme",
+    "skip": "Skip to content"
+  },
+  "theme": {
+    "solid": "Solid",
+    "soft": "Soft",
+    "frosted": "Frosted"
+  },
+  "home": {
+    "eyebrow": "Handcrafted in Sri Lanka",
+    "heading": "Brass made by hand, sold by the people who make it",
+    "lead": "Lamps, bowls and ritual pieces from independent workshops across the island. Every price you see is the final price.",
+    "browse": "Browse the marketplace",
+    "becomeSeller": "Sell your work",
+    "categories": "Categories",
+    "emptyCategories": "Categories will appear here once workshops publish their first pieces.",
+    "simulated": "Pilot: payments are simulated. No real money is taken."
+  },
+  "workspace": {
+    "shop": "Workshop",
+    "admin": "Platform",
+    "buyer": "Buying",
+    "comingSoon": "This workspace arrives in a later milestone."
+  },
+  "state": {
+    "loading": "Loading…",
+    "empty": "Nothing here yet.",
+    "noResults": "No results match these filters.",
+    "denied": "You don't have access to this.",
+    "error": "Something went wrong.",
+    "retry": "Try again"
+  },
+  "errors": {
+    "unauthenticated": "Please sign in to continue.",
+    "forbidden": "You don't have permission to do that.",
+    "not_found": "We couldn't find that.",
+    "conflict": "This changed since you opened it. Review the latest version and try again.",
+    "validation": "Please check the highlighted fields.",
+    "rate_limited": "Too many requests. Please wait a moment.",
+    "internal": "Something went wrong on our side."
+  }
+}

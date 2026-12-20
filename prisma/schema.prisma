@@ -1,0 +1,1195 @@
+// Piththala — PostgreSQL model register (Master Specification, Data Dictionary D01–D13).
+//
+// Conventions (spec D01): every model has a UUID id, createdAt/updatedAt (UTC) and an
+// optimistic-concurrency `version` starting at 1. Money is BigInt LKR minor units, rates are
+// Int basis points. States are explicit String fields; allowed values live in
+// src/lib/domain/values.ts and the CHECK constraints in prisma/sql/rules.sql.
+//
+// Deviations required by Better Auth are recorded in docs/decisions.md (ADR-004).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── D01 Identity ─────────────────────────────
+
+model User {
+  id             String   @id @default(uuid()) @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+  version        Int      @default(1)
+  email          String   @unique
+  emailVerified  Boolean  @default(false) // Better Auth: replaces spec `verified DateTime?`
+  image          String?
+  name           String
+  state          String   @default("ACTIVE")
+  locale         String   @default("en")
+  sessionVersion Int      @default(0)
+  mfaRequired    Boolean  @default(false)
+
+  identities      Identity[]
+  sessions        Session[]
+  tokens          Token[]
+  addresses       Address[]
+  privacyRequests PrivacyRequest[]
+  platformGrants  PlatformGrant[]
+  applications    Application[]
+  decisions       Decision[]
+  ownedShops      Shop[]
+  memberships     Membership[]
+  media           Media[]
+  moderations     Moderation[]
+  wishlist        Wishlist[]
+  carts           Cart[]
+  markupPolicies  MarkupPolicy[]
+  quotes          Quote[]
+  purchases       Purchase[]
+  statusEvents    StatusEvent[]
+  movements       Movement[]
+  claims          Claim[]
+  refunds         Refund[]
+  settlements     Settlement[]
+  reviews         Review[]
+  replies         Reply[]
+  reports         Report[]
+  notices         Notice[]
+  settings        Setting[]
+  audits          Audit[]
+  securityEvents  SecurityEvent[]
+}
+
+/// Better Auth "account". Spec Identity: unique (provider, subject).
+model Identity {
+  id                    String    @id @default(uuid()) @db.Uuid
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  version               Int       @default(1)
+  userId                String    @db.Uuid
+  provider              String // Better Auth providerId
+  subject               String // Better Auth accountId
+  password              String? // credential provider only (hashed by Better Auth)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+}
+
+/// Better Auth "session", plus spec revocation and MFA assurance.
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  userId    String    @db.Uuid
+  token     String    @unique
+  expires   DateTime  @db.Timestamptz(3)
+  revoked   DateTime? @db.Timestamptz(3)
+  assurance String    @default("PASSWORD")
+  ipAddress String?
+  userAgent String?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Better Auth "verification" (email verification, password reset values).
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  identifier String
+  value      String
+  expires    DateTime @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+/// Application one-time tokens (spec D01). Stores digests only.
+model Token {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  userId    String    @db.Uuid
+  purpose   String
+  digest    String    @unique
+  expires   DateTime  @db.Timestamptz(3)
+  used      DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Address {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  userId    String    @db.Uuid
+  recipient String
+  phone     String
+  line1     String
+  line2     String?
+  city      String
+  district  String
+  postcode  String
+  primary   Boolean   @default(false)
+  archived  DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id])
+  quotes    Quote[]
+
+  @@index([userId])
+}
+
+// ───────────────────────────── D02 ─────────────────────────────
+
+model PrivacyRequest {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  userId    String    @db.Uuid
+  kind      String
+  state     String    @default("OPEN")
+  resolved  DateTime? @db.Timestamptz(3)
+  reason    String?
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model PlatformGrant {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  userId    String    @db.Uuid
+  grant     String
+  expires   DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, grant])
+  @@index([userId])
+}
+
+model Application {
+  id        String     @id @default(uuid()) @db.Uuid
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  version   Int        @default(1)
+  userId    String     @db.Uuid
+  business  String
+  district  String
+  contact   String
+  story     String
+  state     String     @default("DRAFT")
+  submitted DateTime?  @db.Timestamptz(3)
+  user      User       @relation(fields: [userId], references: [id])
+  decisions Decision[]
+  evidence  Evidence[]
+  shop      Shop?
+
+  @@index([userId])
+}
+
+model Decision {
+  id            String      @id @default(uuid()) @db.Uuid
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  version       Int         @default(1)
+  applicationId String      @db.Uuid
+  reviewerId    String      @db.Uuid
+  decision      String
+  reason        String
+  internalNote  String?
+  application   Application @relation(fields: [applicationId], references: [id])
+  reviewer      User        @relation(fields: [reviewerId], references: [id])
+
+  @@index([applicationId])
+  @@index([reviewerId])
+}
+
+model Plan {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  name      String   @unique
+  features  Json
+  active    Boolean  @default(false)
+  shops     Shop[]
+}
+
+// ───────────────────────────── D03 Tenancy ─────────────────────────────
+
+model Shop {
+  id            String         @id @default(uuid()) @db.Uuid
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  version       Int            @default(1)
+  ownerId       String         @db.Uuid
+  applicationId String         @unique @db.Uuid
+  planId        String?        @db.Uuid
+  slug          String         @unique
+  name          String
+  district      String
+  biography     String
+  state         String         @default("SETUP")
+  owner         User           @relation(fields: [ownerId], references: [id])
+  application   Application    @relation(fields: [applicationId], references: [id])
+  plan          Plan?          @relation(fields: [planId], references: [id])
+  memberships   Membership[]
+  invitations   Invitation[]
+  shippingRules ShippingRule[]
+  media         Media[]
+  products      Product[]
+  variants      Variant[]
+  suborders     Suborder[]
+  postings      Posting[]
+  payables      Payable[]
+  settlements   Settlement[]
+
+  @@index([ownerId])
+  @@index([planId])
+}
+
+model Membership {
+  id        String      @id @default(uuid()) @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @db.Timestamptz(3)
+  version   Int         @default(1)
+  shopId    String      @db.Uuid
+  userId    String      @db.Uuid
+  role      String
+  state     String      @default("ACTIVE")
+  expires   DateTime?   @db.Timestamptz(3)
+  shop      Shop        @relation(fields: [shopId], references: [id])
+  user      User        @relation(fields: [userId], references: [id])
+  grants    ShopGrant[]
+
+  @@unique([shopId, userId])
+  @@index([shopId])
+  @@index([userId])
+}
+
+model ShopGrant {
+  id           String     @id @default(uuid()) @db.Uuid
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  version      Int        @default(1)
+  membershipId String     @db.Uuid
+  grant        String
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([membershipId, grant])
+  @@index([membershipId])
+}
+
+model Invitation {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  shopId    String    @db.Uuid
+  email     String
+  digest    String    @unique
+  grants    Json
+  expires   DateTime  @db.Timestamptz(3)
+  accepted  DateTime? @db.Timestamptz(3)
+  withdrawn DateTime? @db.Timestamptz(3)
+  shop      Shop      @relation(fields: [shopId], references: [id])
+
+  @@index([shopId])
+}
+
+model ShippingRule {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  shopId    String   @db.Uuid
+  district  String
+  method    String
+  charge    BigInt
+  days      Int      @default(0)
+  effective DateTime @db.Timestamptz(3)
+  active    Boolean  @default(false)
+  shop      Shop     @relation(fields: [shopId], references: [id])
+
+  @@unique([shopId, district, method, effective])
+  @@index([shopId])
+}
+
+// ───────────────────────────── D04 Catalog ─────────────────────────────
+
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  version   Int        @default(1)
+  parentId  String?    @db.Uuid
+  slug      String     @unique
+  name      String
+  sort      Int        @default(0)
+  imageId   String?    @db.Uuid
+  active    Boolean    @default(false)
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryTree")
+  image     Media?     @relation(fields: [imageId], references: [id])
+  revisions Revision[]
+
+  @@index([parentId])
+  @@index([imageId])
+}
+
+model Translation {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  resource  String
+  entityId  String   @db.Uuid
+  locale    String
+  field     String
+  text      String
+
+  @@unique([resource, entityId, locale, field])
+}
+
+model Media {
+  id            String         @id @default(uuid()) @db.Uuid
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  version       Int            @default(1)
+  ownerId       String         @db.Uuid
+  shopId        String?        @db.Uuid
+  purpose       String
+  objectKey     String         @unique
+  mime          String
+  bytes         Int            @default(0)
+  checksum      String
+  visibility    String         @default("PRIVATE")
+  state         String         @default("PENDING")
+  owner         User           @relation(fields: [ownerId], references: [id])
+  shop          Shop?          @relation(fields: [shopId], references: [id])
+  categories    Category[]
+  evidence      Evidence?
+  productImages ProductImage[]
+  collections   Collection[]
+  articles      Article[]
+  reviews       Review[]
+
+  @@index([ownerId])
+  @@index([shopId])
+}
+
+model Evidence {
+  id            String      @id @default(uuid()) @db.Uuid
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  version       Int         @default(1)
+  applicationId String      @db.Uuid
+  mediaId       String      @unique @db.Uuid
+  application   Application @relation(fields: [applicationId], references: [id])
+  media         Media       @relation(fields: [mediaId], references: [id])
+
+  @@index([applicationId])
+}
+
+model Product {
+  id              String           @id @default(uuid()) @db.Uuid
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  version         Int              @default(1)
+  shopId          String           @db.Uuid
+  slug            String           @unique
+  state           String           @default("DRAFT")
+  publishedId     String?          @unique @db.Uuid
+  shop            Shop             @relation(fields: [shopId], references: [id])
+  published       Revision?        @relation("PublishedRevision", fields: [publishedId], references: [id])
+  revisions       Revision[]       @relation("ProductRevisions")
+  variants        Variant[]
+  collectionItems CollectionItem[]
+
+  // Target of the composite tenant FK Variant(shopId, productId) in rules.sql.
+  @@unique([shopId, id])
+  @@index([shopId])
+}
+
+// ───────────────────────────── D05 ─────────────────────────────
+
+model Revision {
+  id          String         @id @default(uuid()) @db.Uuid
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  version     Int            @default(1)
+  productId   String         @db.Uuid
+  categoryId  String         @db.Uuid
+  number      Int            @default(0)
+  title       String
+  description String
+  material    String
+  brassType   String
+  finish      String
+  dimensions  Json
+  weightGrams Int            @default(0)
+  care        String
+  origin      String
+  leadDays    Int            @default(0)
+  state       String         @default("DRAFT")
+  product     Product        @relation("ProductRevisions", fields: [productId], references: [id])
+  category    Category       @relation(fields: [categoryId], references: [id])
+  publishedOf Product?       @relation("PublishedRevision")
+  images      ProductImage[]
+  offers      Offer[]
+  orderLines  OrderLine[]
+
+  @@unique([productId, number])
+  @@index([productId])
+  @@index([categoryId])
+  @@index([categoryId, state])
+}
+
+model ProductImage {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  version    Int      @default(1)
+  revisionId String   @db.Uuid
+  mediaId    String   @db.Uuid
+  sort       Int      @default(0)
+  alt        String
+  revision   Revision @relation(fields: [revisionId], references: [id])
+  media      Media    @relation(fields: [mediaId], references: [id])
+
+  @@unique([revisionId, sort])
+  @@index([revisionId])
+  @@index([mediaId])
+}
+
+model Variant {
+  id         String      @id @default(uuid()) @db.Uuid
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(3)
+  version    Int         @default(1)
+  productId  String      @db.Uuid
+  shopId     String      @db.Uuid
+  sku        String
+  active     Boolean     @default(false)
+  product    Product     @relation(fields: [productId], references: [id])
+  shop       Shop        @relation(fields: [shopId], references: [id])
+  offers     Offer[]
+  stock      Stock[]
+  wishlist   Wishlist[]
+  cartLines  CartLine[]
+  orderLines OrderLine[]
+
+  @@unique([shopId, sku])
+  @@index([productId])
+  @@index([shopId])
+}
+
+model Offer {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  version    Int      @default(1)
+  revisionId String   @db.Uuid
+  variantId  String   @db.Uuid
+  options    Json
+  base       BigInt
+  mode       String
+  revision   Revision @relation(fields: [revisionId], references: [id])
+  variant    Variant  @relation(fields: [variantId], references: [id])
+
+  @@unique([revisionId, variantId])
+  @@index([revisionId])
+  @@index([variantId])
+}
+
+model Stock {
+  id           String        @id @default(uuid()) @db.Uuid
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  version      Int           @default(1)
+  variantId    String        @db.Uuid
+  windowStart  DateTime      @db.Timestamptz(3)
+  capacity     Int           @default(0)
+  held         Int           @default(0)
+  low          Int           @default(0)
+  variant      Variant       @relation(fields: [variantId], references: [id])
+  reservations Reservation[]
+  movements    Movement[]
+
+  @@unique([variantId, windowStart])
+  @@index([variantId])
+}
+
+// ───────────────────────────── D06 ─────────────────────────────
+
+model Moderation {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  actorId   String   @db.Uuid
+  target    String
+  targetId  String   @db.Uuid
+  action    String
+  reason    String
+  actor     User     @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+}
+
+model Collection {
+  id          String           @id @default(uuid()) @db.Uuid
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  version     Int              @default(1)
+  slug        String           @unique
+  title       String
+  description String
+  state       String           @default("DRAFT")
+  coverId     String?          @db.Uuid
+  cover       Media?           @relation(fields: [coverId], references: [id])
+  items       CollectionItem[]
+
+  @@index([coverId])
+}
+
+model CollectionItem {
+  id           String     @id @default(uuid()) @db.Uuid
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  version      Int        @default(1)
+  collectionId String     @db.Uuid
+  productId    String     @db.Uuid
+  sort         Int        @default(0)
+  collection   Collection @relation(fields: [collectionId], references: [id])
+  product      Product    @relation(fields: [productId], references: [id])
+
+  @@unique([collectionId, productId])
+  @@index([collectionId])
+  @@index([productId])
+}
+
+model Article {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  slug      String    @unique
+  title     String
+  body      String
+  state     String    @default("DRAFT")
+  coverId   String?   @db.Uuid
+  published DateTime? @db.Timestamptz(3)
+  cover     Media?    @relation(fields: [coverId], references: [id])
+
+  @@index([coverId])
+}
+
+model Wishlist {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  userId    String   @db.Uuid
+  variantId String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  variant   Variant  @relation(fields: [variantId], references: [id])
+
+  @@unique([userId, variantId])
+  @@index([userId])
+  @@index([variantId])
+}
+
+// ───────────────────────────── D07 Commerce ─────────────────────────────
+
+model Cart {
+  id           String     @id @default(uuid()) @db.Uuid
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  version      Int        @default(1)
+  ownerId      String?    @db.Uuid
+  guestDigest  String?
+  state        String     @default("ACTIVE")
+  mergedIntoId String?    @db.Uuid
+  owner        User?      @relation(fields: [ownerId], references: [id])
+  mergedInto   Cart?      @relation("CartMerge", fields: [mergedIntoId], references: [id])
+  mergedFrom   Cart[]     @relation("CartMerge")
+  lines        CartLine[]
+  quotes       Quote[]
+
+  @@index([ownerId])
+  @@index([mergedIntoId])
+}
+
+model CartLine {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  cartId    String   @db.Uuid
+  variantId String   @db.Uuid
+  quantity  Int      @default(0)
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant   Variant  @relation(fields: [variantId], references: [id])
+
+  @@unique([cartId, variantId])
+  @@index([cartId])
+  @@index([variantId])
+}
+
+model MarkupPolicy {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  rate      Int      @default(0)
+  effective DateTime @unique @db.Timestamptz(3)
+  actorId   String   @db.Uuid
+  reason    String
+  actor     User     @relation(fields: [actorId], references: [id])
+  quotes    Quote[]
+
+  @@index([actorId])
+}
+
+model Quote {
+  id          String       @id @default(uuid()) @db.Uuid
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  version     Int          @default(1)
+  cartId      String       @db.Uuid
+  cartVersion Int          @default(0)
+  userId      String       @db.Uuid
+  policyId    String       @db.Uuid
+  addressId   String       @db.Uuid
+  shipping    Json
+  totals      Json
+  digest      String
+  expires     DateTime     @db.Timestamptz(3)
+  cart        Cart         @relation(fields: [cartId], references: [id])
+  user        User         @relation(fields: [userId], references: [id])
+  policy      MarkupPolicy @relation(fields: [policyId], references: [id])
+  address     Address      @relation(fields: [addressId], references: [id])
+  purchase    Purchase?
+
+  @@index([cartId])
+  @@index([userId])
+  @@index([policyId])
+  @@index([addressId])
+}
+
+/// Buyer order (spec "Order").
+model Purchase {
+  id        String     @id @default(uuid()) @db.Uuid
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  version   Int        @default(1)
+  buyerId   String     @db.Uuid
+  quoteId   String     @unique @db.Uuid
+  state     String     @default("PENDING")
+  currency  String     @default("LKR")
+  total     BigInt
+  address   Json
+  buyer     User       @relation(fields: [buyerId], references: [id])
+  quote     Quote      @relation(fields: [quoteId], references: [id])
+  suborders Suborder[]
+  payments  Payment[]
+  journals  Journal[]
+
+  @@index([buyerId])
+  @@index([buyerId, createdAt])
+}
+
+// ───────────────────────────── D08 Fulfillment & inventory ─────────────────────────────
+
+model Suborder {
+  id               String        @id @default(uuid()) @db.Uuid
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+  version          Int           @default(1)
+  orderId          String        @db.Uuid
+  shopId           String        @db.Uuid
+  state            String        @default("AWAITING")
+  shipping         BigInt
+  method           String
+  shippingSnapshot Json
+  tracking         String?
+  carrier          String?
+  order            Purchase      @relation(fields: [orderId], references: [id])
+  shop             Shop          @relation(fields: [shopId], references: [id])
+  lines            OrderLine[]
+  events           StatusEvent[]
+  claims           Claim[]
+
+  @@unique([orderId, shopId])
+  @@index([orderId])
+  @@index([shopId])
+  @@index([shopId, state, createdAt])
+}
+
+model OrderLine {
+  id          String       @id @default(uuid()) @db.Uuid
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  version     Int          @default(1)
+  suborderId  String       @db.Uuid
+  variantId   String       @db.Uuid
+  revisionId  String       @db.Uuid
+  name        String
+  sku         String
+  options     Json
+  quantity    Int          @default(0)
+  unitBase    BigInt
+  unitMarkup  BigInt
+  rate        Int          @default(0)
+  unitPublic  BigInt
+  promise     Json
+  suborder    Suborder     @relation(fields: [suborderId], references: [id])
+  variant     Variant      @relation(fields: [variantId], references: [id])
+  revision    Revision     @relation(fields: [revisionId], references: [id])
+  reservation Reservation?
+  movements   Movement[]
+  claimLines  ClaimLine[]
+  refundLines RefundLine[]
+  payable     Payable?
+  review      Review?
+
+  @@index([suborderId])
+  @@index([variantId])
+  @@index([revisionId])
+}
+
+model StatusEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  version    Int      @default(1)
+  suborderId String   @db.Uuid
+  actorId    String?  @db.Uuid
+  prior      String
+  next       String
+  reason     String?
+  tracking   String?
+  suborder   Suborder @relation(fields: [suborderId], references: [id])
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@index([suborderId])
+  @@index([actorId])
+}
+
+model Reservation {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  lineId    String    @unique @db.Uuid
+  stockId   String    @db.Uuid
+  quantity  Int       @default(0)
+  expires   DateTime  @db.Timestamptz(3)
+  state     String    @default("HELD")
+  line      OrderLine @relation(fields: [lineId], references: [id])
+  stock     Stock     @relation(fields: [stockId], references: [id])
+
+  @@index([stockId])
+  @@index([state, expires])
+}
+
+model Movement {
+  id        String     @id @default(uuid()) @db.Uuid
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  version   Int        @default(1)
+  stockId   String     @db.Uuid
+  lineId    String?    @db.Uuid
+  actorId   String?    @db.Uuid
+  eventKey  String     @unique
+  delta     Int        @default(0)
+  heldDelta Int        @default(0)
+  reason    String
+  stock     Stock      @relation(fields: [stockId], references: [id])
+  line      OrderLine? @relation(fields: [lineId], references: [id])
+  actor     User?      @relation(fields: [actorId], references: [id])
+
+  @@index([stockId])
+  @@index([lineId])
+  @@index([actorId])
+}
+
+// ───────────────────────────── D09 Payments & claims ─────────────────────────────
+
+model Payment {
+  id        String         @id @default(uuid()) @db.Uuid
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
+  version   Int            @default(1)
+  orderId   String         @db.Uuid
+  reference String         @unique
+  expected  BigInt
+  currency  String         @default("LKR")
+  state     String         @default("PENDING")
+  order     Purchase       @relation(fields: [orderId], references: [id])
+  events    PaymentEvent[]
+  refunds   Refund[]
+
+  @@index([orderId])
+}
+
+model PaymentEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  version     Int      @default(1)
+  paymentId   String   @db.Uuid
+  externalKey String   @unique
+  outcome     String
+  amount      BigInt
+  payloadHash String
+  payment     Payment  @relation(fields: [paymentId], references: [id])
+
+  @@index([paymentId])
+}
+
+model Claim {
+  id             String      @id @default(uuid()) @db.Uuid
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+  version        Int         @default(1)
+  suborderId     String      @db.Uuid
+  requesterId    String      @db.Uuid
+  kind           String
+  reason         String
+  state          String      @default("REQUESTED")
+  decisionReason String?
+  suborder       Suborder    @relation(fields: [suborderId], references: [id])
+  requester      User        @relation(fields: [requesterId], references: [id])
+  lines          ClaimLine[]
+  refund         Refund?
+
+  @@index([suborderId])
+  @@index([requesterId])
+}
+
+model ClaimLine {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  claimId   String    @db.Uuid
+  lineId    String    @db.Uuid
+  quantity  Int       @default(0)
+  claim     Claim     @relation(fields: [claimId], references: [id])
+  line      OrderLine @relation(fields: [lineId], references: [id])
+
+  @@unique([claimId, lineId])
+  @@index([claimId])
+  @@index([lineId])
+}
+
+model Refund {
+  id        String       @id @default(uuid()) @db.Uuid
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+  version   Int          @default(1)
+  claimId   String       @unique @db.Uuid
+  paymentId String       @db.Uuid
+  actorId   String       @db.Uuid
+  reference String       @unique
+  amount    BigInt
+  shipping  BigInt
+  state     String       @default("PENDING")
+  claim     Claim        @relation(fields: [claimId], references: [id])
+  payment   Payment      @relation(fields: [paymentId], references: [id])
+  actor     User         @relation(fields: [actorId], references: [id])
+  lines     RefundLine[]
+  journals  Journal[]
+
+  @@index([paymentId])
+  @@index([actorId])
+}
+
+// ───────────────────────────── D10–D11 Finance ─────────────────────────────
+
+model RefundLine {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  refundId  String    @db.Uuid
+  lineId    String    @db.Uuid
+  quantity  Int       @default(0)
+  base      BigInt
+  markup    BigInt
+  refund    Refund    @relation(fields: [refundId], references: [id])
+  line      OrderLine @relation(fields: [lineId], references: [id])
+
+  @@unique([refundId, lineId])
+  @@index([refundId])
+  @@index([lineId])
+}
+
+model Journal {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  eventKey  String    @unique
+  kind      String
+  orderId   String?   @db.Uuid
+  refundId  String?   @db.Uuid
+  currency  String    @default("LKR")
+  posted    DateTime? @db.Timestamptz(3)
+  order     Purchase? @relation(fields: [orderId], references: [id])
+  refund    Refund?   @relation(fields: [refundId], references: [id])
+  postings  Posting[]
+
+  @@index([orderId])
+  @@index([refundId])
+}
+
+model Posting {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  journalId String   @db.Uuid
+  shopId    String?  @db.Uuid
+  account   String
+  side      String
+  amount    BigInt
+  journal   Journal  @relation(fields: [journalId], references: [id])
+  shop      Shop?    @relation(fields: [shopId], references: [id])
+
+  @@index([journalId])
+  @@index([shopId])
+  @@index([shopId, createdAt])
+}
+
+model Payable {
+  id         String      @id @default(uuid()) @db.Uuid
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(3)
+  version    Int         @default(1)
+  shopId     String      @db.Uuid
+  lineId     String      @unique @db.Uuid
+  amount     BigInt
+  adjustment BigInt
+  state      String      @default("HELD")
+  eligible   DateTime?   @db.Timestamptz(3)
+  shop       Shop        @relation(fields: [shopId], references: [id])
+  line       OrderLine   @relation(fields: [lineId], references: [id])
+  allocation Allocation?
+
+  @@index([shopId])
+}
+
+model Settlement {
+  id          String       @id @default(uuid()) @db.Uuid
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  version     Int          @default(1)
+  shopId      String       @db.Uuid
+  reference   String       @unique
+  actorId     String       @db.Uuid
+  amount      BigInt
+  state       String       @default("DRAFT")
+  shop        Shop         @relation(fields: [shopId], references: [id])
+  actor       User         @relation(fields: [actorId], references: [id])
+  allocations Allocation[]
+
+  @@index([shopId])
+  @@index([actorId])
+}
+
+model Allocation {
+  id           String     @id @default(uuid()) @db.Uuid
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  version      Int        @default(1)
+  settlementId String     @db.Uuid
+  payableId    String     @unique @db.Uuid
+  amount       BigInt
+  settlement   Settlement @relation(fields: [settlementId], references: [id])
+  payable      Payable    @relation(fields: [payableId], references: [id])
+
+  @@index([settlementId])
+}
+
+// ───────────────────────────── D11 Feedback ─────────────────────────────
+
+model Review {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  lineId    String    @unique @db.Uuid
+  buyerId   String    @db.Uuid
+  rating    Int       @default(0)
+  title     String
+  body      String
+  photoId   String?   @db.Uuid
+  state     String    @default("VISIBLE")
+  line      OrderLine @relation(fields: [lineId], references: [id])
+  buyer     User      @relation(fields: [buyerId], references: [id])
+  photo     Media?    @relation(fields: [photoId], references: [id])
+  reply     Reply?
+  reports   Report[]
+
+  @@index([buyerId])
+  @@index([photoId])
+}
+
+model Reply {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  reviewId  String   @unique @db.Uuid
+  authorId  String   @db.Uuid
+  body      String
+  state     String   @default("VISIBLE")
+  review    Review   @relation(fields: [reviewId], references: [id])
+  author    User     @relation(fields: [authorId], references: [id])
+
+  @@index([authorId])
+}
+
+model Report {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  version    Int      @default(1)
+  reviewId   String   @db.Uuid
+  reporterId String   @db.Uuid
+  reason     String
+  state      String   @default("OPEN")
+  review     Review   @relation(fields: [reviewId], references: [id])
+  reporter   User     @relation(fields: [reporterId], references: [id])
+
+  @@index([reviewId])
+  @@index([reporterId])
+}
+
+model Notice {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  userId    String    @db.Uuid
+  template  String
+  data      Json
+  seen      DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([userId, seen, createdAt])
+}
+
+// ───────────────────────────── D12–D13 Platform & operations ─────────────────────────────
+
+model Setting {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  key       String   @unique
+  value     Json
+  actorId   String   @db.Uuid
+  reason    String
+  actor     User     @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+}
+
+model Audit {
+  id         String   @id @default(uuid()) @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  version    Int      @default(1)
+  actorId    String?  @db.Uuid
+  scope      String
+  resource   String
+  resourceId String?  @db.Uuid
+  action     String
+  reason     String?
+  before     Json?
+  after      Json?
+  requestId  String
+  result     String
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([resource, resourceId, createdAt])
+}
+
+model SecurityEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  userId    String?  @db.Uuid
+  kind      String
+  outcome   String
+  requestId String
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Idempotency {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  version   Int      @default(1)
+  subject   String
+  operation String
+  key       String
+  digest    String
+  response  Json?
+  expires   DateTime @db.Timestamptz(3)
+
+  @@unique([subject, operation, key])
+}
+
+model Outbox {
+  id         String    @id @default(uuid()) @db.Uuid
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  version    Int       @default(1)
+  eventKey   String    @unique
+  topic      String
+  payload    Json
+  attempts   Int       @default(0)
+  nextRun    DateTime  @db.Timestamptz(3)
+  leaseUntil DateTime? @db.Timestamptz(3)
+  state      String    @default("READY")
+
+  @@index([state, nextRun])
+}
+
+model JobRun {
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  name      String
+  started   DateTime  @db.Timestamptz(3)
+  finished  DateTime? @db.Timestamptz(3)
+  state     String
+  summary   String?
+}
