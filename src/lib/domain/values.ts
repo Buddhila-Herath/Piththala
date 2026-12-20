@@ -1,6 +1,8 @@
-import { z } from "zod";
-
-/** Permitted choices (spec "API DICTIONARY / VALUES"). Each list is an allowlist. */
+/**
+ * Permitted choices (spec "API DICTIONARY / VALUES"). Each list is an allowlist.
+ * Plain constants only: client components import this file (through i18n config), so it must not
+ * import Zod or other heavy libraries (04 F03). Zod wire schemas live in ./wire.ts.
+ */
 
 export const LOCALES = ["en", "si", "ta"] as const;
 export const SORTS = ["featured", "priceAsc", "priceDesc", "newest", "rated", "reviewed"] as const;
@@ -90,22 +92,6 @@ export const SUBORDER_STATES = [
 ] as const;
 export const USER_STATES = ["ACTIVE", "SUSPENDED", "ARCHIVED"] as const;
 export const MEMBERSHIP_ROLES = ["OWNER", "STAFF"] as const;
-
-/** Wire primitives (spec p.19). */
-export const wire = {
-  uuid: z.uuid(),
-  timestamp: z.iso.datetime({ offset: true }),
-  date: z.iso.date(),
-  email: z.email(),
-  url: z.url(),
-  text: z.string().trim(),
-  nonNegativeInt: z.number().int().min(0),
-  positiveInt: z.number().int().positive(),
-  rating: z.number().int().min(1).max(5),
-  money: z.string().regex(/^\d+$/, "money must be a base-10 minor-unit string"),
-  rateBps: z.number().int().min(0).max(10_000),
-  locale: z.enum(LOCALES),
-} as const;
 
 /** Sri Lanka's 25 administrative districts, used for shipping rules and maker search. */
 export const DISTRICTS = [
