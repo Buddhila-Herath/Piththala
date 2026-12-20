@@ -1,52 +1,58 @@
 # Piththala
 
-A Sri Lankan brass marketplace. One Next.js application serves buyers, independent workshops and platform operators. This is the independent V1 build described in [Piththala-Master-Specification.docx](docs/architecture/Piththala-Master-Specification.docx), with security controls from [03-security-mechanism.md](docs/guidelines/03-security-mechanism.md).
+A Sri Lankan brass marketplace. One Next.js application serves buyers, independent workshops and platform operators, in English, Sinhala and Tamil.
 
 > **Pilot boundary:** fictional accounts and simulated money only. No real payments are collected.
 
-**Status:** Milestone 1 (Foundation). See [docs/decisions.md](docs/decisions.md) for the stack and deviations, and [docs/security-controls.md](docs/security-controls.md) for control status.
+**Status:** Milestone 1 (Foundation) complete. Compliance with the engineering guidelines is tracked in [docs/standards-compliance.md](docs/standards-compliance.md).
 
 ## Stack
 
-Next.js 16 (App Router, Route Handlers, Server Actions) · TypeScript · PostgreSQL on Neon · Prisma 7 · Better Auth · custom RBAC · Tailwind CSS 4 + shadcn/ui · Lucide · next-intl (English, Sinhala, Tamil) · Zod · Pino · Vitest · Playwright · GitHub Actions. Cloudflare R2, Resend and Sentry are added in the milestones that need them.
+| Area            | Choice                                                    |
+| --------------- | --------------------------------------------------------- |
+| Framework       | Next.js 16 (App Router, Route Handlers, Server Actions)   |
+| Language        | TypeScript (strict)                                       |
+| Database        | PostgreSQL on Neon, Prisma 7                              |
+| Auth and roles  | Better Auth, custom RBAC policy                           |
+| UI              | Tailwind CSS 4, shadcn/ui, Lucide                         |
+| i18n            | next-intl (en, si, ta)                                    |
+| Validation      | Zod                                                       |
+| Errors and logs | RFC 9457 problem+json with `traceId`, Pino with redaction |
+| Tests           | Vitest, Playwright, axe-core                              |
+| CI              | GitHub Actions                                            |
 
-## Quick start (Windows, macOS or Linux)
+Cloudflare R2, Resend and Sentry are added in the milestones that need them (see [Services by milestone](#services-by-milestone)).
 
-You need **Node.js 24 LTS or newer** (`node --version`) and Git. No Docker is required.
+## Quick start
 
-### 1. Create the free Neon database (required)
+You need **Node.js 24 LTS or newer** and Git. Docker is not required.
 
-1. Sign up at <https://console.neon.tech> (the free plan is enough).
-2. Create a project named `piththala`. Pick the region closest to your users, for example **AWS Asia Pacific (Singapore)**.
-3. On the project dashboard, click **Connect**. Copy the connection string twice:
-   - with **Connection pooling ON** → this is `DATABASE_URL` (its host contains `-pooler`)
-   - with **Connection pooling OFF** → this is `DIRECT_URL`
+**1. Create a Neon database.** Sign up at <https://console.neon.tech> (the free plan is enough) and create a project named `piththala` in the region nearest your users. Under **Connect**, copy two connection strings:
 
-### 2. Configure the environment
+- pooling **on** → `DATABASE_URL` (the host contains `-pooler`)
+- pooling **off** → `DIRECT_URL`
 
-In PowerShell:
+**2. Configure the environment.**
 
 ```powershell
 Copy-Item .env.example .env
-npx @better-auth/cli secret   # paste the output into BETTER_AUTH_SECRET
+npx @better-auth/cli secret   # paste into BETTER_AUTH_SECRET
 ```
 
-Then open `.env` and paste your two Neon URLs. `.env` is git-ignored. Never commit it.
+Paste both Neon URLs into `.env`. The file is git-ignored; never commit it.
 
-### 3. Install, migrate and seed
+**3. Install, migrate, seed and run.**
 
 ```powershell
 npm install
-npm run db:migrate      # applies prisma/migrations, including the integrity rules
-npm run db:seed         # fictional demo data (refuses to run in production)
-npm run dev             # http://localhost:3000
+npm run db:migrate
+npm run db:seed
+npm run dev
 ```
 
-Check the server and database: <http://localhost:3000/api/v1/health>
+Open <http://localhost:3000>. The health check is at <http://localhost:3000/api/v1/health>.
 
-### 4. Create the first Super-admin (once)
-
-Sign up through the app, verify the email (in development the link is printed in the terminal), then run:
+**4. Create the first Super-admin (once).** Sign up in the app and verify your email. In development the verification link is printed in the terminal. Then run:
 
 ```powershell
 npm run bootstrap:admin -- you@example.com
@@ -56,38 +62,61 @@ The command refuses to run again once a Super-admin exists.
 
 ## Scripts
 
-| Command                         | Purpose                                      |
-| ------------------------------- | -------------------------------------------- |
-| `npm run dev`                   | Development server                           |
-| `npm run check`                 | Lint, type check and unit tests              |
-| `npm test` / `npm run test:e2e` | Vitest unit tests / Playwright browser tests |
-| `npm run db:migrate`            | Create and apply migrations (development)    |
-| `npm run db:deploy`             | Apply migrations (staging and production)    |
-| `npm run db:seed`               | Deterministic fictional seed                 |
-| `npm run db:studio`             | Browse the database                          |
-| `npm run build`                 | Production build                             |
+| Command                    | Purpose                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| `npm run dev`              | Development server                                                    |
+| `npm run build`            | Production build (standalone output)                                  |
+| `npm run check`            | Format check, lint, type check and unit tests: run before each commit |
+| `npm test`                 | Unit tests                                                            |
+| `npm run test:coverage`    | Unit tests with coverage thresholds                                   |
+| `npm run test:db`          | Database integrity tests (local PostgreSQL only)                      |
+| `npm run test:e2e`         | Playwright browser, accessibility, SEO and responsive tests           |
+| `npm run db:migrate`       | Create and apply migrations (development)                             |
+| `npm run db:deploy`        | Apply migrations (staging and production)                             |
+| `npm run db:drift`         | Fail if the database differs from the Prisma schema                   |
+| `npm run db:seed`          | Deterministic fictional seed (refuses to run in production)           |
+| `npm run db:studio`        | Browse the database                                                   |
+| `npm run compliance:check` | Confirm the compliance register covers every guideline item           |
 
-## Repository layout (spec p.14)
+CI runs every check above, plus migration drift and database tests against an ephemeral PostgreSQL 18 database.
+
+To run the production build, use `node .next/standalone/server.js` rather than `npm start`, because the build uses `output: standalone`.
+
+## Repository layout
 
 ```
-prisma/              schema.prisma, migrations, sql/rules.sql, seed.ts
-src/app/             public, account, shop and admin routes; api/v1 handlers
-src/modules/<name>/  policy.ts · service.ts · repository.ts   (identity, tenancy, catalog,
-                     inventory, orders, fulfillment, finance, feedback, reporting)
-src/integrations/    mail (Resend / console), storage (Cloudflare R2), payments (simulator)
+prisma/              schema, migrations, sql/rules.sql, seed
+src/app/             pages, route handlers (api/v1), error and access pages
+src/modules/<name>/  policy · service · repository per domain module
+src/integrations/    mail, storage, payments (simulator)
 src/jobs/            operator commands and scheduled jobs
-src/lib/             db, env, money, errors, logger, authz, security, domain values
+src/lib/             db, env, errors, logger, authz, security, seo, domain values
+src/components/      shared UI
 messages/            en.json · si.json · ta.json
-tests/               e2e (Playwright), db (integration against PostgreSQL) and test support
-scripts/             repository checks (compliance register)
-docs/                decisions.md · standards-compliance.md · security-controls.md · guidelines/ · architecture/
+tests/               unit, db (integration) and e2e
+scripts/             compliance and performance tooling
+docs/                see below
 ```
 
-## Free services, by milestone
+## Documentation
 
-| Service               | Needed from            | Sign-up                                                                                                              |
-| --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Neon PostgreSQL       | Milestone 1 (now)      | <https://console.neon.tech>                                                                                          |
-| Resend (email)        | Milestone 2            | <https://resend.com>. Without a key, mail prints to the console in development                                       |
-| Cloudflare R2 (media) | Milestone 3            | Cloudflare dashboard → R2 → create bucket `piththala-media` → API token with Object Read & Write on that bucket only |
-| Sentry (errors)       | Milestone 6 or earlier | <https://sentry.io>                                                                                                  |
+| Document                                                                      | Contents                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------------- |
+| [Master Specification](docs/architecture/Piththala-Master-Specification.docx) | Product and architecture specification            |
+| [Guidelines](docs/guidelines/README.md)                                       | The 11 engineering standards                      |
+| [Standards compliance](docs/standards-compliance.md)                          | Status and evidence for every guideline item      |
+| [Security controls](docs/security-controls.md)                                | Security control status and tests                 |
+| [Threat model](docs/threat-model.md)                                          | Assets, threats and mitigations                   |
+| [Database](docs/database.md)                                                  | Entities, indexes, migrations, backup and restore |
+| [API contract](docs/contracts/openapi.json)                                   | OpenAPI 3.1 and the problem+json error schema     |
+| [Performance baseline](docs/performance-baseline.md)                          | Measured latency, bundle size and Web Vitals      |
+| [Decisions](docs/decisions.md)                                                | Architecture decision records                     |
+
+## Services by milestone
+
+| Service               | Needed from            | Setup                                                                                         |
+| --------------------- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| Neon PostgreSQL       | Milestone 1            | <https://console.neon.tech>                                                                   |
+| Resend (email)        | Milestone 2            | <https://resend.com>. Without a key, mail prints to the console in development                |
+| Cloudflare R2 (media) | Milestone 3            | Create bucket `piththala-media` and an API token with Object Read & Write on that bucket only |
+| Sentry (errors)       | Milestone 6 or earlier | <https://sentry.io>                                                                           |
