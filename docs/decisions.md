@@ -45,3 +45,21 @@ Spec routes (`/marketplace`, `/piece/[slug]`) have no locale segment, so the loc
 ## ADR-007 Super-admin
 
 Represented as the platform grant `root` (spec p.19 "Root is reserved for Super-admin"). It is created only by `npm run bootstrap:admin`, which refuses to run once one exists.
+
+## ADR-008 Where code goes (02 FS09)
+
+The app uses a **feature-first modular monolith** inside the Next.js conventions. It has one layout. Do not add a parallel layered tree.
+
+| Adding                         | Put it in                                                          | Rule                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| A page or route                | `src/app/<route>/page.tsx`                                         | Thin. Calls a module service, renders state. No Prisma import (lint-enforced)                            |
+| An HTTP endpoint               | `src/app/api/v1/<resource>/route.ts`                               | Wrap with `route()` from `src/lib/http.ts`; parse input with Zod; errors use the RFC 9457 contract       |
+| A business rule or access rule | `src/modules/<module>/policy.ts` or a pure function in that module | No framework or database imports; unit-tested                                                            |
+| A use case                     | `src/modules/<module>/service.ts`                                  | Loads the actor, authorizes, runs the transaction                                                        |
+| A query                        | `src/modules/<module>/repository.ts`                               | Private to its module (lint-enforced). Takes a `Tx` client and always applies owner or tenant predicates |
+| A provider client              | `src/integrations/<provider>/`                                     | Behind a small interface so tests can substitute it                                                      |
+| A schema change                | `prisma/schema.prisma` + `npm run db:migrate -- --name <change>`   | Applied migrations are never edited. Raw SQL rules go in a new migration and in `prisma/sql/rules.sql`   |
+| Shared UI                      | `src/components/`                                                  | Presentation only. No server infrastructure imports (lint-enforced)                                      |
+| Shared server code             | `src/lib/<named-module>/`                                          | Only stable concepts with real consumers (money, errors, security)                                       |
+
+`import/no-cycle` and `no-restricted-imports` in `eslint.config.mjs` enforce the boundaries (02 FS07).

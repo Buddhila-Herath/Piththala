@@ -78,7 +78,9 @@ src/integrations/    mail (Resend / console), storage (Cloudflare R2), payments 
 src/jobs/            operator commands and scheduled jobs
 src/lib/             db, env, money, errors, logger, authz, security, domain values
 messages/            en.json · si.json · ta.json
-tests/               e2e (Playwright) and test support
+tests/               e2e (Playwright), db (integration against PostgreSQL) and test support
+scripts/             repository checks (compliance register)
+docs/                decisions.md · standards-compliance.md · security-controls.md · guidelines/ · architecture/
 ```
 
 ## Free services, by milestone
