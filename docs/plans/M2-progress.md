@@ -23,7 +23,9 @@ Phase 3 local evidence (2026-12-21): `npm run check` passes (283 unit tests, lin
 ## Resume checklist
 
 1. Check the Phase 3 hosted run: `gh run view 50668218377`. If a job failed, fix the cause in a separate commit. Never loosen a test or control to make CI pass.
-2. Then start Phase 4 as described in the plan.
+2. Session cookie test (found 2026-12-21): register row 03/A04 cites `hardening.test.ts` for cookie flags, but that test covers only the preference cookie. Add a browser test that signs in and asserts the session cookie is `HttpOnly`, `SameSite=Lax`, `Secure` with the `__Secure-` prefix, and that no token appears in response bodies. Then correct row 03/A04.
+3. Decide with the owner whether to hash session tokens at rest (Better Auth stores them as-is in `Session.token`). The planned M6 runtime role without broad table access is the other mitigation.
+4. Then start Phase 4 as described in the plan.
 
 Notes for Phase 4, from reading Better Auth 1.7.31's two-factor plugin:
 
