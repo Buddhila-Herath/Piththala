@@ -3,7 +3,7 @@
  *
  * In-process store: correct for a single instance (local dev, one container). Before running more
  * than one replica, swap the store for a shared one (Postgres or Redis) behind the same interface.
- * Better Auth applies its own limits to /api/auth/*.
+ * Identity-sensitive limits live in shared-limit.ts (PostgreSQL), shared by every instance.
  */
 export interface RateLimitResult {
   allowed: boolean;

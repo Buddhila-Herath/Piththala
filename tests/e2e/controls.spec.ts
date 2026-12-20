@@ -3,7 +3,16 @@ import { expect, test } from "@playwright/test";
 /** Checks for M1 controls that previously rested on review alone (register rows named per test). */
 
 test("04 K01/03 F05: personal and private pages are never stored by shared caches", async ({ request }) => {
-  for (const path of ["/en/bag", "/en/saved", "/en/account", "/en/shop/overview", "/en/admin/overview"]) {
+  for (const path of [
+    "/en/bag",
+    "/en/saved",
+    "/en/account",
+    "/en/account/security",
+    "/en/login",
+    "/en/reset-password",
+    "/en/shop/overview",
+    "/en/admin/overview",
+  ]) {
     const cacheControl = (await request.get(path, { maxRedirects: 0 })).headers()["cache-control"] ?? "";
     expect(cacheControl, path).toMatch(/no-store|private/);
     expect(cacheControl, path).not.toMatch(/\bpublic\b|s-maxage/);

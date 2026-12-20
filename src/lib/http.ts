@@ -54,3 +54,22 @@ export function json<T>(body: T, init?: ResponseInit): NextResponse {
     headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
   });
 }
+
+/** Largest JSON body an API route reads (08 FORM09; 03 B04). Identity bodies are a few hundred bytes. */
+export const MAX_JSON_BYTES = 16 * 1024;
+
+/**
+ * Reads a JSON request body (08 FORM09; 03 B01, B04). A missing or non-JSON content type, an oversize body
+ * or unparseable text is a 422 on the whole body, never a 500, so clients get one stable problem.
+ */
+export async function readJson(req: NextRequest): Promise<unknown> {
+  const invalid = () => new AppError("VALIDATION", "errors.validation", [{ field: "_", code: "invalid_body" }]);
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) throw invalid();
+  const text = await req.text();
+  if (new TextEncoder().encode(text).length > MAX_JSON_BYTES) throw invalid();
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw invalid();
+  }
+}

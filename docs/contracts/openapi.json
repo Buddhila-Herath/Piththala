@@ -2,10 +2,14 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Piththala API",
-    "version": "1.0.0-m1",
-    "description": "Public contract for /api/v1 (06 API01). Conventions: JSON field names are camelCase; instants are RFC 3339 UTC strings; money is LKR minor units as a base-10 string; identifiers are UUIDs. Optional fields are omitted rather than null unless a schema says nullable. Every response carries x-request-id, the same value as traceId in problems and server logs. Errors use RFC 9457 application/problem+json. Authentication is a Better Auth session cookie (HttpOnly). Unsafe methods require a same-origin request; cross-origin requests get 403. Rate limits per client: 300 reads and 60 writes per minute, 429 with Retry-After. API responses are not cacheable (Cache-Control: no-store). Breaking changes require /api/v2 (06 API03)."
+    "version": "1.0.0-m2",
+    "description": "Public contract for /api/v1 (06 API01). Conventions: JSON field names are camelCase; instants are RFC 3339 UTC strings; money is LKR minor units as a base-10 string; identifiers are UUIDs. Optional fields are omitted rather than null unless a schema says nullable. Every response carries x-request-id, the same value as traceId in problems and server logs. Errors use RFC 9457 application/problem+json. Authentication is a Better Auth session cookie (HttpOnly); Better Auth's own /api/auth/* routes are closed (ADR-013). Signed-in unsafe requests also send x-csrf-token, read from the piththala-csrf cookie that GET /me sets (ADR-016). Unsafe methods require a same-origin request; cross-origin requests get 403. Rate limits per client: 300 reads and 60 writes per minute, 429 with Retry-After. API responses are not cacheable (Cache-Control: no-store). Breaking changes require /api/v2 (06 API03)."
   },
-  "servers": [{ "url": "/api/v1" }],
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
   "paths": {
     "/health": {
       "get": {
@@ -16,24 +20,557 @@
         "responses": {
           "200": {
             "description": "Server and database reachable",
-            "headers": { "x-request-id": { "$ref": "#/components/headers/TraceId" } },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Health" },
-                "example": { "status": "ok", "database": "ok", "latencyMs": 77 }
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok",
+                  "database": "ok",
+                  "latencyMs": 77
+                }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           },
           "503": {
             "description": "Database unreachable",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Health" },
-                "example": { "status": "degraded", "database": "unreachable", "latencyMs": 5012 }
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "degraded",
+                  "database": "unreachable",
+                  "latencyMs": 5012
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "operationId": "register",
+        "summary": "A010 Create an account",
+        "description": "Public. Always 202 with the same body, whether or not the email already has an account; the address owner is told by email (ADR-013). Common and breached passwords are a 422 on password (D4).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInput"
+              },
+              "example": {
+                "name": "Nimal Perera",
+                "email": "nimal@example.invalid",
+                "password": "copper lantern river dawn",
+                "locale": "si"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted; check email",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterAccepted"
+                },
+                "example": {
+                  "accepted": true,
+                  "redirect": "/si/login"
+                }
               }
             }
           },
-          "429": { "$ref": "#/components/responses/RateLimited" }
+          "422": {
+            "description": "Invalid body or weak password",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/auth/start": {
+      "post": {
+        "operationId": "startSignIn",
+        "summary": "A011 Sign in with email and password",
+        "description": "Public. Sets a fresh session cookie and ends any session this client already had (03 P15). Wrong password and unknown account get the same 401. Unverified accounts get 403 and a fresh link. Failed attempts are throttled per account (429). redirect is always an internal, locale-free path (P11).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartInput"
+              },
+              "example": {
+                "email": "nimal@example.invalid",
+                "password": "copper lantern river dawn",
+                "returnPath": "/si/account"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartResult"
+                },
+                "example": {
+                  "redirect": "/account"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Email or password not recognised",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Email not verified, or account not active",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/auth/recover": {
+      "post": {
+        "operationId": "recover",
+        "summary": "A013 Request a password-reset link",
+        "description": "Public. Same 202 for known and unknown addresses. The link works once, for 30 minutes (03 A03).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoverInput"
+              },
+              "example": {
+                "email": "nimal@example.invalid"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                },
+                "example": {
+                  "accepted": true
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "A016 Sign out",
+        "description": "Ends the current session and clears the CSRF cookie.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed out",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revoked"
+                },
+                "example": {
+                  "revoked": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or wrong CSRF token, or cross-origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "A014 Own account summary",
+        "description": "The caller's own account. Also sets the piththala-csrf cookie (SameSite=Strict, readable by same-origin script).",
+        "responses": {
+          "200": {
+            "description": "Account summary",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                },
+                "example": {
+                  "id": "5f1d7c2a-8b3e-4a6f-9c0d-1e2f3a4b5c6d",
+                  "name": "Nimal Perera",
+                  "email": "nimal@example.invalid",
+                  "locale": "si",
+                  "verified": true,
+                  "twoFactor": false,
+                  "version": 2,
+                  "privacy": [],
+                  "workspaces": [],
+                  "orders": 0,
+                  "saved": 3,
+                  "unread": 1
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMe",
+        "summary": "A015 Update name and language",
+        "description": "Optimistic concurrency: send the version from GET /me; a stale version is 409. Other fields are ignored (B01).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              },
+              "example": {
+                "name": "Nimal P.",
+                "locale": "ta",
+                "version": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResult"
+                },
+                "example": {
+                  "id": "5f1d7c2a-8b3e-4a6f-9c0d-1e2f3a4b5c6d",
+                  "version": 3
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or wrong CSRF token, or cross-origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/me/sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "summary": "A018 Own signed-in devices and recent security events",
+        "description": "Never returns cookie or token values.",
+        "responses": {
+          "200": {
+            "description": "Sessions",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "5f1d7c2a-8b3e-4a6f-9c0d-1e2f3a4b5c6d",
+                      "current": true,
+                      "created": "2026-12-21T08:00:00.000Z",
+                      "lastActive": "2026-12-21T09:30:00.000Z",
+                      "expires": "2026-12-28T09:30:00.000Z",
+                      "device": "Mozilla/5.0 (Android 15)",
+                      "mfa": false
+                    }
+                  ],
+                  "events": [
+                    {
+                      "id": "8d2e4f60-1a3b-4c5d-8e9f-0a1b2c3d4e5f",
+                      "kind": "SIGN_IN",
+                      "outcome": "success",
+                      "createdAt": "2026-12-21T08:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/me/sessions/{id}/revoke": {
+      "post": {
+        "operationId": "revokeSession",
+        "summary": "A019 Sign out one of your own devices",
+        "description": "Another user's session id, or a malformed id, is 404, never 403, so ids cannot be probed (03 T01).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CsrfToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/TraceId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revoked"
+                },
+                "example": {
+                  "revoked": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or wrong CSRF token, or cross-origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such session of yours",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     }
@@ -42,7 +579,10 @@
     "headers": {
       "TraceId": {
         "description": "Server-generated trace ID; equals traceId in problem bodies and logs. Client-supplied values are replaced.",
-        "schema": { "type": "string", "pattern": "^[A-Za-z0-9-]{8,64}$" }
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]{8,64}$"
+        }
       }
     },
     "schemas": {
@@ -51,9 +591,18 @@
         "additionalProperties": false,
         "required": ["status", "database", "latencyMs"],
         "properties": {
-          "status": { "type": "string", "enum": ["ok", "degraded"] },
-          "database": { "type": "string", "enum": ["ok", "unreachable"] },
-          "latencyMs": { "type": "integer", "minimum": 0 }
+          "status": {
+            "type": "string",
+            "enum": ["ok", "degraded"]
+          },
+          "database": {
+            "type": "string",
+            "enum": ["ok", "unreachable"]
+          },
+          "latencyMs": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       },
       "FieldProblem": {
@@ -61,8 +610,14 @@
         "additionalProperties": false,
         "required": ["field", "code"],
         "properties": {
-          "field": { "type": "string", "description": "Dotted input path, or _ for the whole body" },
-          "code": { "type": "string", "description": "Validator issue code, e.g. too_small, invalid_format" }
+          "field": {
+            "type": "string",
+            "description": "Dotted input path, or _ for the whole body"
+          },
+          "code": {
+            "type": "string",
+            "description": "Validator issue code, e.g. too_small, invalid_format"
+          }
         }
       },
       "Problem": {
@@ -71,26 +626,379 @@
         "additionalProperties": false,
         "required": ["type", "title", "status", "code", "messageKey", "traceId"],
         "properties": {
-          "type": { "type": "string", "format": "uri", "examples": ["urn:piththala:problem:validation"] },
-          "title": { "type": "string" },
-          "status": { "type": "integer", "enum": [400, 401, 403, 404, 409, 412, 422, 429, 500] },
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "examples": ["urn:piththala:problem:validation"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [400, 401, 403, 404, 409, 412, 422, 429, 500]
+          },
           "code": {
             "type": "string",
             "enum": ["UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "CONFLICT", "VALIDATION", "RATE_LIMITED", "INTERNAL"]
           },
-          "messageKey": { "type": "string", "description": "Localized message key (en, si, ta)" },
-          "errors": { "type": "array", "items": { "$ref": "#/components/schemas/FieldProblem" } },
-          "traceId": { "type": "string" }
+          "messageKey": {
+            "type": "string",
+            "description": "Localized message key (en, si, ta)"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProblem"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["en", "si", "ta"],
+            "default": "en"
+          }
+        }
+      },
+      "StartInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "password"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "returnPath": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "Internal path to return to; anything else becomes /account"
+          }
+        }
+      },
+      "RecoverInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        }
+      },
+      "ProfileInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "locale", "version"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["en", "si", "ta"]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Accepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["accepted"],
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      },
+      "RegisterAccepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["accepted", "redirect"],
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true
+          },
+          "redirect": {
+            "type": "string"
+          }
+        }
+      },
+      "StartResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["redirect"],
+        "properties": {
+          "redirect": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        }
+      },
+      "Revoked": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revoked"],
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      },
+      "ProfileResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 2
+          }
+        }
+      },
+      "Workspace": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "id", "name"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["shop", "platform"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["OWNER", "STAFF"]
+          }
+        }
+      },
+      "PrivacyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "state", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "email",
+          "locale",
+          "verified",
+          "twoFactor",
+          "version",
+          "privacy",
+          "workspaces",
+          "orders",
+          "saved",
+          "unread"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["en", "si", "ta"]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "twoFactor": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "privacy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyRequest"
+            }
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Workspace"
+            }
+          },
+          "orders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "saved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SessionItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "current", "created", "lastActive", "expires", "device", "mfa"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastActive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "device": {
+            "type": ["string", "null"]
+          },
+          "mfa": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SecurityEventItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "outcome", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SessionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "events"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionItem"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityEventItem"
+            }
+          }
         }
       }
     },
     "responses": {
       "RateLimited": {
         "description": "Too many requests",
-        "headers": { "Retry-After": { "schema": { "type": "integer" } } },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
-            "schema": { "$ref": "#/components/schemas/Problem" },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
             "example": {
               "type": "urn:piththala:problem:rate-limited",
               "title": "Too many requests",
@@ -104,8 +1012,38 @@
       },
       "Forbidden": {
         "description": "Cross-origin write or missing permission",
-        "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "CsrfToken": {
+        "name": "x-csrf-token",
+        "in": "header",
+        "required": true,
+        "description": "Value of the piththala-csrf cookie set by GET /me (ADR-016).",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "better-auth.session_token",
+        "description": "HttpOnly session cookie from POST /auth/start (with the __Secure- prefix over HTTPS)"
       }
     }
-  }
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ]
 }

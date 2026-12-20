@@ -4,3 +4,5 @@
 *.pdf binary
 *.png binary
 *.ico binary
+# Pinned password list (D4): byte-exact so its SHA-256 matches PROVENANCE.md on every OS.
+data/passwords/*.txt -text

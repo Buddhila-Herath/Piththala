@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   productionBrowserSourceMaps: false, // F03
   serverExternalPackages: ["@node-rs/argon2", "pino", "sharp"],
+  // D4: the pinned common/breached password list is read at runtime; ship it with the standalone server.
+  outputFileTracingIncludes: { "/**": ["./data/passwords/common-10plus.txt"] },
   images: {
     remotePatterns: process.env.R2_PUBLIC_URL ? [new URL(`${process.env.R2_PUBLIC_URL.replace(/\/$/, "")}/**`)] : [],
     dangerouslyAllowSVG: false, // P03: SVG can carry script

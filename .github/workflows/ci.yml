@@ -118,6 +118,11 @@ jobs:
       # ADR-018/X27: a production build on a loopback URL, mail captured to files and never delivered.
       DEPLOYMENT_ENV: test
       MAIL_TRANSPORT: capture
+      # Absolute, so the standalone server (cwd .next/standalone) and the tests read one folder.
+      MAIL_CAPTURE_DIR: ${{ github.workspace }}/.data/mail
+      # As deployed behind the host's proxy (03 S04): API test clients send their own X-Forwarded-For,
+      # so per-client limits keep production values instead of every test sharing one bucket.
+      TRUST_PROXY: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

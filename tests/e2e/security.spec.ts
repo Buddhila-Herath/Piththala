@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /** 03 A09/T01: private pages are enforced on the server, not only hidden in the UI. */
-for (const path of ["/account", "/admin/overview", "/shop/overview"]) {
+for (const path of ["/account", "/account/security", "/admin/overview", "/shop/overview"]) {
   test(`T01: a guest gets 401 and noindex on ${path}`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(401);

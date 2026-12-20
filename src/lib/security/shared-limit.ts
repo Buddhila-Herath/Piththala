@@ -25,8 +25,10 @@ export const SHARED_LIMITS = {
   signInAccount: { limit: 10, windowMs: 15 * MIN },
   /** Failed password sign-ins across the whole service: a spraying signal, not a block. */
   signInService: { limit: 500, windowMs: 15 * MIN },
-  /** Registrations per client. */
+  /** Registrations per client address, when a trusted proxy supplies one (S04). */
   register: { limit: 10, windowMs: 60 * MIN },
+  /** Registrations across the service when client addresses cannot be trusted: a flood guard. */
+  registerService: { limit: 300, windowMs: 60 * MIN },
   /** Recovery (password reset, verification resend) per account digest. */
   recovery: { limit: 5, windowMs: 60 * MIN },
   /** Step-up and two-factor attempts per user: the library does not count step-up failures. */

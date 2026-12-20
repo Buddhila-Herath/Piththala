@@ -8,7 +8,7 @@
  */
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
 import { describe, expect, it } from "vitest";
 import { secretFromUri, totp } from "../support/totp";
@@ -211,5 +211,100 @@ describe("ADR-014/015 two-factor sign-in rotates the session and the challenge i
     expect(after.status).toBe(200);
     const row = store.twoFactor.find((t) => t.userId === store.user.find((u) => u.email === "lock@example.test")!.id)!;
     expect(Number(row.failedVerificationCount ?? 0)).toBe(0);
+  });
+});
+
+describe("ADR-013/019 hooks Piththala relies on for policy, throttling and suspension (M2 Phase 3)", () => {
+  function hooked() {
+    const store: Store = { user: [], session: [], account: [], verification: [] };
+    const signIns: { failed: boolean; userId: string | null }[] = [];
+    const auth = betterAuth({
+      secret: "contract-test-secret-0123456789abcdef0123456789",
+      baseURL: "http://localhost:3000",
+      database: memoryAdapter(store),
+      rateLimit: { enabled: false },
+      emailAndPassword: { enabled: true, requireEmailVerification: true },
+      databaseHooks: {
+        session: {
+          create: {
+            before: async (session) => {
+              const user = store.user.find((u) => u.id === session.userId);
+              if (user?.state === "SUSPENDED") throw new APIError("FORBIDDEN", { message: "ACCOUNT_SUSPENDED" });
+            },
+          },
+        },
+      },
+      user: { additionalFields: { state: { type: "string", defaultValue: "ACTIVE", input: false } } },
+      hooks: {
+        before: createAuthMiddleware(async (ctx) => {
+          if (ctx.path === "/sign-up/email" && String(ctx.body?.password).includes("blocked")) {
+            throw new APIError("BAD_REQUEST", { message: "PASSWORD_COMMON", code: "PASSWORD_COMMON" });
+          }
+        }),
+        after: createAuthMiddleware(async (ctx) => {
+          if (ctx.path !== "/sign-in/email") return;
+          signIns.push({
+            failed: ctx.context.returned instanceof APIError,
+            userId: ctx.context.newSession?.user.id ?? null,
+          });
+        }),
+      },
+    });
+    return { auth, store, signIns };
+  }
+
+  it("a before hook can refuse a sign-up before any account is created (HTTP 400; server calls reject)", async () => {
+    const { auth, store } = hooked();
+    const body = { email: "p@example.test", password: "blocked password 1", name: "P" };
+    await expect(auth.api.signUpEmail({ body })).rejects.toMatchObject({
+      statusCode: 400,
+      body: { code: "PASSWORD_COMMON" },
+    });
+    const http = await auth.handler(
+      new Request("http://localhost:3000/api/auth/sign-up/email", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+        body: JSON.stringify(body),
+      }),
+    );
+    expect(http.status).toBe(400);
+    expect(store.user).toHaveLength(0);
+  });
+
+  it("an after hook sees failed sign-ins as APIError and successful ones with the new session", async () => {
+    const { auth, store, signIns } = hooked();
+    await auth.api.signUpEmail({ body: { email: "s@example.test", password: "correct horse battery 9", name: "S" } });
+    store.user[0].emailVerified = true;
+    await auth.api.signInEmail({ body: { email: "s@example.test", password: "wrong password 123" }, asResponse: true });
+    await auth.api.signInEmail({
+      body: { email: "s@example.test", password: "correct horse battery 9" },
+      asResponse: true,
+    });
+    expect(signIns).toEqual([
+      { failed: true, userId: null },
+      { failed: false, userId: store.user[0].id },
+    ]);
+  });
+
+  it("an unverified account cannot sign in, even with the right password", async () => {
+    const { auth } = hooked();
+    await auth.api.signUpEmail({ body: { email: "u@example.test", password: "correct horse battery 9", name: "U" } });
+    const res = await auth.api.signInEmail({
+      body: { email: "u@example.test", password: "correct horse battery 9" },
+      asResponse: true,
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it("a session-create hook blocks sign-in for a suspended account and no session is stored", async () => {
+    const { auth, store } = hooked();
+    await auth.api.signUpEmail({ body: { email: "x@example.test", password: "correct horse battery 9", name: "X" } });
+    Object.assign(store.user[0], { emailVerified: true, state: "SUSPENDED" });
+    const res = await auth.api.signInEmail({
+      body: { email: "x@example.test", password: "correct horse battery 9" },
+      asResponse: true,
+    });
+    expect(res.status).toBe(403);
+    expect(store.session).toHaveLength(0);
   });
 });

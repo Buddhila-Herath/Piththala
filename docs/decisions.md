@@ -111,6 +111,15 @@ Spec P06 describes A010–A013 as a delegated provider flow with state and PKCE.
   - Evidence: `tests/unit/auth-library-contract.test.ts` "with email verification required, a duplicate sign-up looks like a new one" and the counter-example without it.
 - **Password reset** keeps Better Auth's identical response for unknown emails (same contract test). Mail goes through the outbox (ADR-018), a short DB write, so delivery time does not reveal whether an account exists.
 - **Passwords** found in the bundled common and breached list are rejected at registration, reset and change (owner decision D4; provenance in `data/passwords/PROVENANCE.md`).
+- **Amendment 2026-12-21 (Phase 3, pending owner review): Better Auth's `/api/auth/*` HTTP endpoints are closed.**
+  - The catch-all route answers 404 for every path. Every flow goes through `/api/v1/auth/*`, `/api/v1/me*` and Server Actions, which call `auth.api` on the server.
+  - Reasons:
+    - The library route would expose a state-changing GET (`/verify-email`, against 03 A05).
+    - It would expose endpoints the product does not use.
+    - It would give a second path to sign-up and sign-in that skips the app's CSRF, throttling, audit and error wording.
+  - The before hooks in `src/lib/auth.ts` still apply to every `auth.api` call, as a second layer.
+  - Evidence: `tests/e2e/identity.spec.ts` "ADR-013: Better Auth's own HTTP endpoints are closed".
+  - Phase 4 two-factor flows follow the same pattern: Server Actions and `/api/v1/auth/complete`.
 
 ## ADR-014 Session lifetime, assurance and step-up (owner decision D8)
 

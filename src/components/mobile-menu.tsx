@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { usePathname } from "@/i18n/navigation";
+import { useId } from "react";
 import { Menu, X } from "lucide-react";
 import { NavLink } from "./nav-link";
+import { useDisclosure } from "./use-disclosure";
 
 /**
  * Small-screen navigation (11 RESP03, RESP08, UX05, A11Y03). A disclosure button, not a modal: the
@@ -11,37 +11,8 @@ import { NavLink } from "./nav-link";
  * after navigation. Labels arrive translated from the server header.
  */
 export function MobileMenu({ label, links }: { label: string; links: { href: string; label: string }[] }) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const { open, setOpen, button, panel } = useDisclosure();
   const panelId = useId();
-  const pathname = usePathname();
-
-  // Close after navigation (render-time state adjustment rather than an effect).
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
-    setOpen(false);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!panel.current?.contains(target) && !button.current?.contains(target)) setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
-  }, [open]);
 
   return (
     <div className="md:hidden">

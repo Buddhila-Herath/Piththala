@@ -30,7 +30,7 @@ for (const locale of ["en", "si", "ta"] as const) {
   });
 
   test(`SEO08/T01: private pages stay protected under /${locale}`, async ({ request }) => {
-    for (const path of ["/account", "/shop/overview", "/admin/overview"]) {
+    for (const path of ["/account", "/account/security", "/shop/overview", "/admin/overview"]) {
       const res = await request.get(`/${locale}${path}`, { maxRedirects: 0 });
       expect(res.status(), path).toBe(401);
       expect(await res.text()).toContain('name="robots" content="noindex');

@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { AppError, problemBody, problemOf, type ErrorCode } from "@/lib/errors";
 
@@ -51,5 +52,51 @@ describe("06 API01/API10 contract matches implementation", () => {
     const health = spec.paths["/health"].get.responses;
     for (const status of ["200", "503"])
       conforms(health[status].content["application/json"].example, spec.components.schemas.Health);
+  });
+});
+
+describe("06 API01/API10: every /api/v1 route is documented, with conforming examples", () => {
+  const routeFiles = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? routeFiles(join(dir, e.name)) : e.name === "route.ts" ? [join(dir, e.name)] : [],
+    );
+  const toPath = (file: string) =>
+    `/${relative("src/app/api/v1", dirname(file)).split(sep).join("/")}`.replace(/\[(\w+)\]/g, "{$1}");
+  const methodsOf = (file: string) =>
+    [...readFileSync(file, "utf8").matchAll(/export const (GET|POST|PUT|PATCH|DELETE)\b/g)].map((m) =>
+      m[1].toLowerCase(),
+    );
+
+  it("documents exactly the implemented paths and methods", () => {
+    const implemented = Object.fromEntries(routeFiles("src/app/api/v1").map((f) => [toPath(f), methodsOf(f).sort()]));
+    const documented = Object.fromEntries(
+      Object.entries(spec.paths as Record<string, Record<string, unknown>>).map(([p, ops]) => [
+        p,
+        Object.keys(ops).sort(),
+      ]),
+    );
+    expect(documented).toEqual(implemented);
+  });
+
+  const resolve = (s: { $ref?: string }) => (s.$ref ? spec.components.schemas[s.$ref.split("/").pop()!] : s);
+  type Media = { schema: { $ref?: string }; example?: Record<string, unknown> };
+  const examples = Object.entries(spec.paths as Record<string, Record<string, Record<string, unknown>>>).flatMap(
+    ([path, ops]) =>
+      Object.entries(ops).flatMap(([method, op]) => {
+        const out: [string, Media][] = [];
+        const req = (op.requestBody as { content?: Record<string, Media> } | undefined)?.content?.["application/json"];
+        if (req?.example) out.push([`${method} ${path} request`, req]);
+        for (const [status, res] of Object.entries(
+          (op.responses ?? {}) as Record<string, { content?: Record<string, Media> }>,
+        )) {
+          const media = res.content?.["application/json"];
+          if (media?.example) out.push([`${method} ${path} ${status}`, media]);
+        }
+        return out;
+      }),
+  );
+
+  it.each(examples)("%s example conforms", (_name, media) => {
+    conforms(media.example!, resolve(media.schema));
   });
 });

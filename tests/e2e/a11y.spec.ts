@@ -6,7 +6,18 @@ import { expect, test } from "@playwright/test";
  * all three languages. Automated scans find a subset of issues; manual checks are recorded in the
  * compliance register.
  */
-const pages = ["/", "/marketplace", "/account", "/no-such-page"];
+const pages = [
+  "/",
+  "/marketplace",
+  "/account",
+  "/no-such-page",
+  // M2 Phase 3 identity pages (the token pages show their incomplete-link state without a token).
+  "/login",
+  "/register",
+  "/recover",
+  "/reset-password",
+  "/verify-email",
+];
 const locales = ["en", "si", "ta"] as const;
 
 for (const locale of locales) {

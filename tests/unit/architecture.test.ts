@@ -28,15 +28,11 @@ describe("02 FS03: shared code is limited to named modules with real consumers",
   // Tested building blocks written ahead of their first caller. FS03 stays Partially Implemented until
   // this list is empty; remove an entry in the commit that adds its consumer.
   const awaitingConsumer: Record<string, string> = {
-    "src/lib/domain/wire.ts": "M2 forms",
-    "src/lib/security/redirect.ts": "M2 sign-in return paths",
-    "src/lib/security/upload.ts": "M3 media uploads",
+    "src/lib/domain/wire.ts": "M2 Phase 5 onboarding API bodies",
+    "src/lib/security/upload.ts": "M2 Phase 5 evidence uploads",
     "src/lib/money.ts": "M4 checkout totals",
     "src/lib/security/csv.ts": "M5 exports",
-    "src/lib/audit/index.ts": "M2 Phase 3 identity events",
-    "src/lib/idempotency.ts": "M2 Phase 3 identity writes",
-    "src/lib/outbox-runner.ts": "M2 Phase 3 auth mail",
-    "src/lib/security/csrf.ts": "M2 Phase 3 identity writes",
+    "src/lib/idempotency.ts": "M2 Phase 5 application submit and decisions",
   };
 
   it("imports every shared src/lib module from somewhere else in the app, apart from the named exceptions", () => {
@@ -47,7 +43,9 @@ describe("02 FS03: shared code is limited to named modules with real consumers",
         .split(sep)
         .join("/")
         .replace(/\.tsx?$/, "")}`;
-      return !consumers.some((other) => other !== file && read(other).includes(`"${spec}"`));
+      // A folder's index.ts is imported by the folder name (`@/lib/audit`).
+      const specs = [spec, spec.replace(/\/index$/, "")];
+      return !consumers.some((other) => other !== file && specs.some((s) => read(other).includes(`"${s}"`)));
     });
     expect(unused.map((f) => f.split(sep).join("/")).sort()).toEqual(Object.keys(awaitingConsumer).sort());
   });

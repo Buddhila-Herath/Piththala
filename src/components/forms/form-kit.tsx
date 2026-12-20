@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import {
   useForm,
   type FieldValues,
@@ -13,7 +13,7 @@ import {
 } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { isFieldErrorKey, type FieldErrors } from "@/lib/forms";
+import { isFieldErrorKey, type ActionResult, type FieldErrors } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 
 /**
@@ -193,5 +193,106 @@ export function SubmitButton({ pending, children }: { pending: boolean; children
     <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
       {pending ? t("submitting") : children}
     </Button>
+  );
+}
+
+/**
+ * Submits through a Server Action: disables repeat submits while pending, maps server field errors onto
+ * the fields and keeps the input after a failure (FORM08). `extra` carries values that are not fields,
+ * such as the session-bound CSRF token (ADR-016).
+ */
+export function useServerAction<T extends FieldValues, R>(
+  form: UseFormReturn<T, unknown, unknown>,
+  action: (values: unknown) => Promise<ActionResult<R>>,
+  onSuccess: (data: R) => void,
+  extra: Record<string, unknown> = {},
+) {
+  const [pending, start] = useTransition();
+  const [formError, setFormError] = useState<string | null>(null);
+  const t = useTranslations();
+  const submit = form.handleSubmit(
+    (values) =>
+      new Promise<void>((resolve) =>
+        start(async () => {
+          const result = await action({ ...(values as object), ...extra });
+          if (result.ok) {
+            setFormError(null);
+            onSuccess(result.data);
+          } else {
+            applyFieldErrors(form, result.fieldErrors);
+            setFormError(result.formError ?? null);
+          }
+          resolve();
+        }),
+      ),
+  );
+  // Message keys come from the server's allowlisted set (errors.*).
+  const translated = formError ? (t as unknown as (key: string) => string)(formError) : null;
+  return { submit, pending, formError: translated };
+}
+
+interface SelectFieldProps<T extends FieldValues> extends Omit<ComponentProps<"select">, "name" | "form"> {
+  form: UseFormReturn<T, unknown, unknown>;
+  name: Path<T>;
+  label: string;
+  options: { value: string; label: string }[];
+}
+
+export function SelectField<T extends FieldValues>({
+  form,
+  name,
+  label,
+  options,
+  className,
+  ...select
+}: SelectFieldProps<T>) {
+  const id = useId();
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <FieldLabel htmlFor={id} label={label} />
+      <select id={id} data-field={name} className={INPUT_CLASS} {...select} {...form.register(name)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** Polite status line for a completed action ("Saved."), announced by screen readers. */
+export function FormNotice({ text }: { text: string | null }) {
+  return (
+    <p role="status" aria-live="polite" className="min-h-5 text-sm text-success">
+      {text}
+    </p>
+  );
+}
+
+/** A form with the kit's error summary first, as every identity and onboarding form uses it. */
+export function ActionForm<T extends FieldValues>({
+  form,
+  submit,
+  labels,
+  formError,
+  children,
+}: {
+  form: UseFormReturn<T, unknown, unknown>;
+  submit: (event?: React.BaseSyntheticEvent) => Promise<void>;
+  labels: Partial<Record<Path<T>, string>>;
+  formError: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <ErrorSummary
+        errors={form.formState.errors}
+        labels={labels}
+        submitCount={form.formState.submitCount}
+        formError={formError}
+      />
+      {children}
+    </form>
   );
 }

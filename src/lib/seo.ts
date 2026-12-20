@@ -22,7 +22,13 @@ export const ROUTES = {
   "/sell": "thin",
   "/bag": "personal",
   "/saved": "personal",
+  "/login": "personal",
+  "/register": "personal",
+  "/recover": "personal",
+  "/reset-password": "personal",
+  "/verify-email": "personal",
   "/account": "private",
+  "/account/security": "private",
   "/shop/overview": "private",
   "/admin/overview": "private",
 } as const satisfies Record<string, RouteKind>;

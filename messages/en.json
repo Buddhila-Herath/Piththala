@@ -57,7 +57,11 @@
     "rate_limited": "Too many requests. Please wait a moment.",
     "internal": "Something went wrong on our side.",
     "csrf": "Your session check failed. Reload the page and try again.",
-    "idempotencyMismatch": "This request key was already used for a different request."
+    "idempotencyMismatch": "This request key was already used for a different request.",
+    "invalidCredentials": "The email or password is incorrect.",
+    "emailNotVerified": "Confirm your email address first. We have sent you a new link.",
+    "accountNotActive": "This account cannot sign in. Contact support for help.",
+    "tokenInvalid": "This link is invalid, expired or already used. Request a new one."
   },
   "access": {
     "signInTitle": "Sign in to continue",
@@ -141,6 +145,126 @@
       "passwordCommon": "This password is too common or has appeared in a data breach. Choose another.",
       "passwordMismatch": "The passwords do not match.",
       "code": "Enter the 6-digit code from your app, or a backup code."
+    }
+  },
+  "auth": {
+    "fields": {
+      "name": "Full name",
+      "email": "Email address",
+      "password": "Password",
+      "newPassword": "New password",
+      "currentPassword": "Current password",
+      "confirm": "Confirm new password",
+      "language": "Language",
+      "passwordHint": "At least 10 characters. A short phrase of unrelated words works well."
+    },
+    "login": {
+      "title": "Sign in",
+      "intro": "Welcome back to Piththala.",
+      "submit": "Sign in",
+      "noAccount": "New to Piththala?",
+      "register": "Create an account",
+      "forgot": "Forgot your password?"
+    },
+    "register": {
+      "title": "Create your account",
+      "intro": "Buy from Sri Lankan brass workshops, save pieces and follow your orders.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "sentTitle": "Check your email",
+      "sentBody": "We have sent a message to the address you entered. Open the link in it within 24 hours to finish."
+    },
+    "recover": {
+      "title": "Reset your password",
+      "intro": "Enter your account email and we will send you a reset link.",
+      "submit": "Send reset link",
+      "sentTitle": "Check your email",
+      "sentBody": "If an account uses this address, a reset link is on its way. It works once, for 30 minutes.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "submit": "Save new password",
+      "doneTitle": "Password changed",
+      "doneBody": "Your password was changed and every session was signed out. Sign in with your new password.",
+      "missing": "This reset link is incomplete. Request a new one.",
+      "request": "Request a new link"
+    },
+    "verify": {
+      "title": "Confirm your email",
+      "intro": "Confirm your email address to finish setting up your account.",
+      "submit": "Confirm email",
+      "missing": "This confirmation link is incomplete. Sign in to receive a new one."
+    },
+    "account": {
+      "title": "Your account",
+      "profile": "Profile",
+      "save": "Save changes",
+      "saved": "Your changes were saved.",
+      "email": "Email",
+      "verified": "Verified",
+      "unverified": "Not verified",
+      "security": "Password and sessions",
+      "workspaces": "Your workspaces",
+      "noWorkspaces": "You have no shop or staff workspaces.",
+      "orders": "Orders",
+      "savedPieces": "Saved pieces",
+      "unread": "Unread notices",
+      "role": {
+        "OWNER": "Shop admin",
+        "STAFF": "Staff"
+      },
+      "open": "Open"
+    },
+    "security": {
+      "title": "Security",
+      "back": "Back to your account",
+      "password": "Change password",
+      "passwordChanged": "Password changed. Your other sessions were signed out.",
+      "sessions": "Signed-in devices",
+      "sessionsIntro": "Sign out any device you do not recognise.",
+      "current": "This device",
+      "lastActive": "Last active {time}",
+      "expires": "Expires {time}",
+      "unknownDevice": "Unknown device",
+      "revoke": "Sign out this device",
+      "revoked": "That device was signed out.",
+      "events": "Recent security activity",
+      "noEvents": "No recent activity.",
+      "twoFactor": "Two-step verification",
+      "twoFactorPending": "Two-step verification arrives in the next update."
+    },
+    "events": {
+      "SIGN_UP": "Account created",
+      "SIGN_IN": "Signed in",
+      "SIGN_IN_FAILED": "Failed sign-in attempt",
+      "SIGN_OUT": "Signed out",
+      "EMAIL_VERIFIED": "Email confirmed",
+      "PASSWORD_RESET_REQUESTED": "Password reset requested",
+      "PASSWORD_RESET": "Password reset",
+      "PASSWORD_CHANGED": "Password changed",
+      "MFA_ENROLLED": "Two-step verification turned on",
+      "MFA_DISABLED": "Two-step verification turned off",
+      "MFA_CHALLENGE_FAILED": "Wrong verification code",
+      "MFA_RESET": "Two-step verification reset",
+      "BACKUP_CODES_REGENERATED": "New backup codes created",
+      "BACKUP_CODE_USED": "Backup code used",
+      "STEP_UP": "Identity confirmed",
+      "STEP_UP_FAILED": "Identity check failed",
+      "SESSION_REVOKED": "Device signed out",
+      "RATE_LIMITED": "Too many attempts",
+      "ACCESS_DENIED": "Access denied"
+    },
+    "menu": {
+      "label": "Account menu",
+      "account": "Your account",
+      "security": "Security",
+      "signIn": "Sign in",
+      "register": "Create account",
+      "signOut": "Sign out",
+      "workspaces": "Workspaces",
+      "admin": "Platform admin"
     }
   }
 }
