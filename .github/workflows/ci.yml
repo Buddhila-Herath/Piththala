@@ -37,6 +37,8 @@ jobs:
         run: npx prisma validate && npx prisma generate
       - name: Format check (01 CODE10)
         run: npm run format:check
+      - name: Compliance register matches the guidelines (09 QA11)
+        run: npm run compliance:check
       - name: Lint
         run: npm run lint
       - name: Type check

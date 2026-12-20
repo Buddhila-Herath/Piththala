@@ -16,7 +16,7 @@ export function PreferenceSwitcher({ surface }: { surface: Surface }) {
   const select = "tap rounded-[var(--radius-inner)] border border-surface-border bg-surface px-2 text-sm";
 
   return (
-    <div className="flex items-center gap-1" aria-busy={pending}>
+    <div className="flex flex-wrap items-center gap-1" aria-busy={pending}>
       <label className="sr-only" htmlFor="pref-locale">
         {t("nav.language")}
       </label>

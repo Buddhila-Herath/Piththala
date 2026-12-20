@@ -114,6 +114,8 @@ html {
 body {
   color: var(--foreground);
   font-family: var(--font-sans);
+  /* 11 RESP03: long Sinhala and Tamil words, URLs and names wrap instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 .surface {
@@ -133,4 +135,47 @@ body {
 .tap {
   min-height: 44px;
   min-width: 44px;
+}
+
+/* 11 UX04: where blur is unsupported, glass panels fall back to an opaque surface so text contrast holds. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-surface="frosted"] {
+    --surface: #fffaf1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-surface="frosted"] {
+      --surface: #2a2015;
+    }
+  }
+}
+
+/* 11 UX04: honour reduced-motion preferences for any transition or animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Floating panels (menus, popovers) sit inside the glass header, where a nested backdrop-filter has
+ * nothing to blur, so they use an opaque surface to keep text legible (11 UX04, UX06).
+ */
+:root {
+  --surface-solid: #fffaf1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-solid: #2a2015;
+  }
+}
+.surface-solid {
+  background: var(--surface-solid);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-outer);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
 }

@@ -16,7 +16,8 @@
     "menu": "Menu",
     "language": "Language",
     "theme": "Theme",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "primary": "Primary"
   },
   "theme": {
     "solid": "Solid",

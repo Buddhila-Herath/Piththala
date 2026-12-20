@@ -2,11 +2,18 @@ import Link from "next/link";
 import { Heart, Search, ShoppingBag, User } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Surface } from "@/lib/preferences";
+import { MobileMenu } from "./mobile-menu";
+import { NavLink } from "./nav-link";
 import { PreferenceSwitcher } from "./preference-switcher";
 
 /** Global navigation (spec P01). Workspace links appear only when backed by grants (milestone 2). */
 export async function SiteHeader({ surface }: { surface: Surface }) {
   const t = await getTranslations("nav");
+  const primaryLinks = [
+    { href: "/marketplace", label: t("marketplace") },
+    { href: "/makers", label: t("makers") },
+    { href: "/journal", label: t("journal") },
+  ];
   const iconLinks = [
     { href: "/marketplace", label: t("search"), Icon: Search },
     { href: "/saved", label: t("saved"), Icon: Heart },
@@ -16,7 +23,10 @@ export async function SiteHeader({ surface }: { surface: Surface }) {
 
   return (
     <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6">
-      <nav aria-label="Primary" className="surface mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2">
+      <nav
+        aria-label={t("primary")}
+        className="surface relative mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2"
+      >
         <Link
           href="/"
           className="tap flex items-center font-display text-xl font-semibold text-brass-700 dark:text-brass-300"
@@ -24,22 +34,18 @@ export async function SiteHeader({ surface }: { surface: Surface }) {
           Piththala
         </Link>
         <ul className="hidden items-center gap-1 text-sm md:flex">
-          {[
-            { href: "/marketplace", label: t("marketplace") },
-            { href: "/makers", label: t("makers") },
-            { href: "/journal", label: t("journal") },
-          ].map((l) => (
+          {primaryLinks.map((l) => (
             <li key={l.href}>
-              <Link
+              <NavLink
                 href={l.href}
-                className="tap inline-flex items-center rounded-[var(--radius-inner)] px-3 hover:bg-brass-100/40"
+                className="tap inline-flex items-center rounded-[var(--radius-inner)] px-3 hover:bg-brass-100/40 aria-[current=page]:font-semibold aria-[current=page]:underline underline-offset-4"
               >
                 {l.label}
-              </Link>
+              </NavLink>
             </li>
           ))}
         </ul>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
           {iconLinks.map(({ href, label, Icon }) => (
             <Link
               key={href}
@@ -58,6 +64,7 @@ export async function SiteHeader({ surface }: { surface: Surface }) {
             {t("sell")}
           </Link>
           <PreferenceSwitcher surface={surface} />
+          <MobileMenu label={t("menu")} links={[...primaryLinks, { href: "/sell", label: t("sell") }]} />
         </div>
       </nav>
     </header>
