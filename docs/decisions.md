@@ -96,3 +96,20 @@ Each language has its own URL: `/en`, `/si`, `/ta`, then the route (`/si/marketp
 ## ADR-012 Standalone runtime and browser fixtures in CI
 
 `npm start` and `npm run start:standalone` run `scripts/start-standalone.mjs`. It copies `.next/static` into `.next/standalone`, then runs `server.js` on `::` so `localhost` works over IPv4 and IPv6. CI's e2e job smoke-tests that server, then runs Playwright through it twice: with `E2E_FIXTURE=empty` after migrations, and with `E2E_FIXTURE=seeded` after `npm run db:seed`. Both runs cover Chromium at 390 and 1440 px and Firefox at 1440 px. `tests/e2e/catalog.spec.ts` asserts each fixture's category state exactly; without `E2E_FIXTURE` those tests skip.
+
+## ADR-021 Branch protection and the temporary reviewer exception (2026-12-20, M2 Phase 0)
+
+ADR-013 to ADR-020 are the M2 design records (identity, sessions, MFA, write protection, shop scope, outbox, rate limits, privileged-access switch). They are added in M2 Phase 1.
+
+The owner approved decision D2 of `docs/plans/M2-implementation-plan.md`. `main` is protected through the GitHub API:
+
+- **Required checks:** `verify`, `database`, `e2e` and `secrets-scan` (CI), and `analyze` (CodeQL). All five passed on the first hosted run of the M1 stabilization commits (`1be6e6f`: CI run 50659663430, CodeQL run 50659663540). `dependency-review` is not required because it runs only on pull requests.
+- **Force pushes and branch deletion:** blocked.
+- **Required pull-request review: not enabled.** This is a temporary exception. The project has one maintainer, and the owner commits phase work directly on `main`. `enforce_admins` is off, so the owner's direct pushes go through, and CI still runs on every push. The next phase does not start until that run is green.
+- **Compensating controls:**
+  - Each phase lands as separate, focused commits.
+  - Every phase ends with the full local regression run (`npm run check`, coverage, DB tests and drift, build, browser suites) and a green hosted run.
+  - Tests and security controls are never weakened to obtain a pass.
+- **Exit from the exception:** when a second reviewer joins, enable required reviews (at least 1, code-owner review for `src/lib/auth.ts`, `src/lib/authz/**`, `prisma/**` and `.github/**`) and turn on `enforce_admins`.
+
+Register rows 03/O01 and 01/CODE11 reference this record.
