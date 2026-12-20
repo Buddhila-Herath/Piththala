@@ -90,11 +90,13 @@ jobs:
       - name: Integrity tests
         run: npm run test:db
 
-  # 09 QA06/QA07: critical journeys, security headers, contract and accessibility in a real browser
-  # against a production build and a migrated PostgreSQL.
+  # 09 QA06/QA07: critical journeys, security headers, contract, locale URLs and accessibility in real
+  # browsers (Chromium at 390 and 1440 px, Firefox at 1440 px) against the standalone production server
+  # (`npm run start:standalone`, as deployed). The suite runs twice: on the freshly migrated, empty
+  # database and again after the deterministic seed, so both data states are asserted.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18
@@ -120,14 +122,30 @@ jobs:
           cache: npm
       - name: Install (lockfile only)
         run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and Firefox
+        run: npx playwright install --with-deps chromium firefox
       - name: Migrate
         run: npx prisma migrate deploy
-      - name: Build
+      - name: Build (standalone)
         run: npm run build
-      - name: Browser tests (mobile 390 and desktop 1440)
+      - name: Standalone smoke (server.js answers health and a locale page)
+        run: |
+          PORT=3000 node scripts/start-standalone.mjs &
+          server=$!
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/api/v1/health && break; sleep 1; done
+          curl -fsS -o /dev/null http://localhost:3000/en
+          kill "$server"   # the script forwards SIGTERM to server.js
+          wait "$server" || true
+      - name: Browser tests, empty database
         run: npm run test:e2e
+        env:
+          E2E_FIXTURE: empty
+      - name: Seed
+        run: npm run db:seed
+      - name: Browser tests, seeded database
+        run: npm run test:e2e
+        env:
+          E2E_FIXTURE: seeded
 
   secrets-scan:
     runs-on: ubuntu-latest
