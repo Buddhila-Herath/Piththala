@@ -1,4 +1,4 @@
-# security-mechanism.md O02: static analysis for injection, XSS, SSRF, path traversal and similar flaws.
+# 03-security-mechanism.md O02: static analysis for injection, XSS, SSRF, path traversal and similar flaws.
 name: CodeQL
 
 on:

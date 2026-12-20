@@ -1,5 +1,5 @@
 /**
- * CSRF defence for cookie-authenticated writes — security-mechanism.md A05, P04; spec p.11.
+ * CSRF defence for cookie-authenticated writes — 03-security-mechanism.md A05, P04; spec p.11.
  *
  * Layers: SameSite=Lax HttpOnly session cookies (Better Auth), Server Actions' built-in origin check,
  * and this same-origin check for every unsafe-method /api request. Spec p.19 additionally requires an

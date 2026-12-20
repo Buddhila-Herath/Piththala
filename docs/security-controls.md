@@ -1,6 +1,6 @@
 # Security control map
 
-Status of the controls in [security-mechanism.md](guidelines/security-mechanism.md) for this repository. Use the IDs in issues, commits and test names. Statuses: **Implemented** means code and an automated test exist. **Partial** means the foundation is in place but the feature is incomplete. **Planned** gives the milestone. A status here is not a release sign-off; follow section 11 of security-mechanism.md for release evidence.
+Status of the controls in [03-security-mechanism.md](guidelines/03-security-mechanism.md) for this repository. Use the IDs in issues, commits and test names. Statuses: **Implemented** means code and an automated test exist. **Partial** means the foundation is in place but the feature is incomplete. **Planned** gives the milestone. A status here is not a release sign-off; follow section 11 of 03-security-mechanism.md for release evidence.
 
 Last updated: 2026-12-20 (Milestone 1).
 
@@ -46,4 +46,4 @@ Last updated: 2026-12-20 (Milestone 1).
 
 ## Release rule
 
-Hold any release with an open account bypass, cross-tenant exposure, leaked active secret, unauthorized write or failed recovery of critical data (security-mechanism.md section 11).
+Hold any release with an open account bypass, cross-tenant exposure, leaked active secret, unauthorized write or failed recovery of critical data (03-security-mechanism.md section 11).

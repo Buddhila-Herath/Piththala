@@ -5,7 +5,7 @@ import { limiters } from "@/lib/security/rate-limit";
 
 /**
  * Edge of every request (Next.js 16 "proxy", formerly middleware). Optimistic checks only — real
- * authorization happens in services (spec p.2; security-mechanism.md A09).
+ * authorization happens in services (spec p.2; 03-security-mechanism.md A09).
  *
  *  - Request ID for correlation (O04, B07)
  *  - Per-request CSP nonce and security headers (F04, P03, P11)

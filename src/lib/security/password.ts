@@ -2,7 +2,7 @@ import "server-only";
 import { hash, verify } from "@node-rs/argon2";
 
 /**
- * Password hashing with salted Argon2id — security-mechanism.md A02.
+ * Password hashing with salted Argon2id — 03-security-mechanism.md A02.
  * Parameters follow OWASP's minimum (m=19 MiB, t=2, p=1); measure and raise on production hardware.
  */
 const OPTIONS = { memoryCost: 19_456, timeCost: 2, parallelism: 1, outputLen: 32 } as const;

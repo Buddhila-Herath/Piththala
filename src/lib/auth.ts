@@ -15,6 +15,12 @@ import { hashPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, verifyPassword 
  * Next milestone (2): MFA via the twoFactor plugin for platform staff, session revocation on grant
  * changes, throttling, and SecurityEvent auditing.
  */
+/** Session lifetime (absolute) and refresh interval, in seconds (CODE05; 03 A04). */
+const SESSION_MAX_AGE_S = 60 * 60 * 24 * 7;
+const SESSION_REFRESH_AGE_S = 60 * 60 * 24;
+/** Password-reset links expire after 30 minutes (03 A03). */
+const RESET_TOKEN_TTL_S = 60 * 30;
+
 const e = env();
 
 export const auth = betterAuth({
@@ -44,8 +50,8 @@ export const auth = betterAuth({
   session: {
     modelName: "session",
     fields: { expiresAt: "expires" },
-    expiresIn: 60 * 60 * 24 * 7,
-    updateAge: 60 * 60 * 24,
+    expiresIn: SESSION_MAX_AGE_S,
+    updateAge: SESSION_REFRESH_AGE_S,
   },
   verification: {
     modelName: "verification",
@@ -59,7 +65,7 @@ export const auth = betterAuth({
     // A02: Argon2id instead of the library default.
     password: { hash: hashPassword, verify: verifyPassword },
     // A03: reset tokens are short-lived and sessions are revoked after recovery.
-    resetPasswordTokenExpiresIn: 60 * 30,
+    resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_S,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       await getMailer().send({

@@ -8,6 +8,10 @@ import { env } from "@/lib/env";
  * Media table (spec p.1). Private evidence is only ever served through short-lived signed links
  * issued after a fresh permission check (spec p.11 "Media").
  */
+/** Signed upload and download links are bearer credentials, so they stay short-lived (03 DB06). */
+const UPLOAD_URL_TTL_S = 300;
+const DOWNLOAD_URL_TTL_S = 60;
+
 export interface ObjectStorage {
   presignUpload(key: string, mime: string, bytes: number): Promise<string>;
   presignDownload(key: string, expiresSeconds?: number): Promise<string>;
@@ -34,11 +38,11 @@ class R2Storage implements ObjectStorage {
     return getSignedUrl(
       this.client,
       new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: mime, ContentLength: bytes }),
-      { expiresIn: 300 },
+      { expiresIn: UPLOAD_URL_TTL_S },
     );
   }
 
-  presignDownload(key: string, expiresSeconds = 60) {
+  presignDownload(key: string, expiresSeconds = DOWNLOAD_URL_TTL_S) {
     return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
       expiresIn: expiresSeconds,
     });

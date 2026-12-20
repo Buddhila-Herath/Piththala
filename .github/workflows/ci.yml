@@ -1,5 +1,5 @@
 # Spec p.13 "Build and deploy": install from the lockfile, generate the Prisma client, lint, type
-# check, test and build. security-mechanism.md O02: actions pinned by commit SHA, least-privilege token.
+# check, test and build. 03-security-mechanism.md O02: actions pinned by commit SHA, least-privilege token.
 name: CI
 
 on:

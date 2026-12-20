@@ -1,5 +1,5 @@
 /**
- * CSV export with spreadsheet formula neutralization — security-mechanism.md P12; spec p.11.
+ * CSV export with spreadsheet formula neutralization — 03-security-mechanism.md P12; spec p.11.
  * Cells starting with = + - @ TAB or CR are prefixed with a single quote; every cell is quoted.
  */
 const FORMULA_START = /^[=+\-@\t\r]/;

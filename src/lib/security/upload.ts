@@ -1,7 +1,7 @@
 import { MEDIA_MIMES, MEDIA_PURPOSES } from "@/lib/domain/values";
 
 /**
- * Upload pre-checks — security-mechanism.md DB07, P19–P22, T07; spec p.11 "Media".
+ * Upload pre-checks — 03-security-mechanism.md DB07, P19–P22, T07; spec p.11 "Media".
  *
  * - Archives are rejected by default (no feature requires them): ZIP, gzip, 7z, RAR, tar.
  * - The declared MIME must be allowlisted for the purpose AND match the file's magic bytes.

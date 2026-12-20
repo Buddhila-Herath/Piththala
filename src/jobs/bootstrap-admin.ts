@@ -4,7 +4,7 @@
  *   npm run bootstrap:admin -- you@example.com
  *
  * The account must already exist (sign up first) and have a verified email. Refuses if any
- * Super-admin already exists, so it cannot be used to escalate later (security-mechanism.md A10, P17).
+ * Super-admin already exists, so it cannot be used to escalate later (03-security-mechanism.md A10, P17).
  * The action is written to the Audit table.
  */
 import "dotenv/config";

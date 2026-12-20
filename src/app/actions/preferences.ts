@@ -10,10 +10,11 @@ import { SURFACE_COOKIE, SURFACES } from "@/lib/preferences";
  * Display preferences (spec P01: language, theme and glass persist locally).
  * Inputs are allowlisted (B01); cookies hold no personal data.
  */
-const ONE_YEAR = 60 * 60 * 24 * 365;
+/** Preference cookies are non-sensitive display choices, kept for one year (CODE05). */
+const PREFERENCE_COOKIE_MAX_AGE_S = 60 * 60 * 24 * 365;
 const cookieOptions = {
   path: "/",
-  maxAge: ONE_YEAR,
+  maxAge: PREFERENCE_COOKIE_MAX_AGE_S,
   sameSite: "lax" as const,
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",

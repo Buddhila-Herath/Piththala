@@ -1,5 +1,5 @@
 /**
- * Fixed-window rate limiter — security-mechanism.md A03, B04, P14, P30; spec p.11 "Abuse prevention".
+ * Fixed-window rate limiter — 03-security-mechanism.md A03, B04, P14, P30; spec p.11 "Abuse prevention".
  *
  * In-process store: correct for a single instance (local dev, one container). Before running more
  * than one replica, swap the store for a shared one (Postgres or Redis) behind the same interface.

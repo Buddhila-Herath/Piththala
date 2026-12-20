@@ -1,6 +1,6 @@
 # Piththala
 
-A Sri Lankan brass marketplace. One Next.js application serves buyers, independent workshops and platform operators. This is the independent V1 build described in [Piththala-Master-Specification.docx](docs/architecture/Piththala-Master-Specification.docx), with security controls from [security-mechanism.md](docs/guidelines/security-mechanism.md).
+A Sri Lankan brass marketplace. One Next.js application serves buyers, independent workshops and platform operators. This is the independent V1 build described in [Piththala-Master-Specification.docx](docs/architecture/Piththala-Master-Specification.docx), with security controls from [03-security-mechanism.md](docs/guidelines/03-security-mechanism.md).
 
 > **Pilot boundary:** fictional accounts and simulated money only. No real payments are collected.
 

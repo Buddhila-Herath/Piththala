@@ -1,4 +1,4 @@
-# security-mechanism.md O02 / P27: keep dependencies and pinned actions patched.
+# 03-security-mechanism.md O02 / P27: keep dependencies and pinned actions patched.
 version: 2
 updates:
   - package-ecosystem: npm

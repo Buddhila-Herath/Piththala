@@ -1,5 +1,5 @@
 /**
- * Response security headers — security-mechanism.md F04, P03 (CSP as a second XSS layer),
+ * Response security headers — 03-security-mechanism.md F04, P03 (CSP as a second XSS layer),
  * P11 (clickjacking via frame-ancestors), S04 (HSTS in production).
  *
  * Scripts: nonce + strict-dynamic, no unsafe-inline. Styles allow inline *attributes* because chart
