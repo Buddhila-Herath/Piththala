@@ -8,3 +8,5 @@ package-lock.json
 
 # Imported engineering standards are kept verbatim.
 docs/guidelines
+# Independent audit, kept verbatim
+Piththala-M1-Audit.md

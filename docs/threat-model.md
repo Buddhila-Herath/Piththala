@@ -68,16 +68,17 @@ The app collects no analytics in M1.
 
 ## Abuse cases (D04)
 
-| Abuse case                                 | Preventive control                                                                | Test                                                                         |
-| ------------------------------------------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Account takeover by password guessing      | Better Auth rate limit (30/min), Argon2id, 10–128-character passwords             | `hardening.test.ts` (Argon2id). Per-account throttle and lockout tests in M2 |
-| Cross-shop data access (IDOR/BOLA)         | `authorize()` with shop scope; repository predicates; composite tenant FKs        | `policy.test.ts` T02; `tests/db/integrity.test.ts` cross-tenant FK           |
-| Reaching private pages directly            | `guardPage()` on every private page                                               | `tests/e2e/security.spec.ts` T01                                             |
-| CSRF on cookie-authenticated writes        | Same-origin check in `proxy.ts`; SameSite=Lax cookies; Server Action origin check | `security.test.ts`, `smoke.spec.ts`, `security.spec.ts`                      |
-| Bypassing the proxy with prefetch headers  | API matcher has no header exclusions                                              | `security.spec.ts` "prefetch headers cannot skip the API origin check"       |
-| Evading rate limits with forged IP headers | Forwarding headers trusted only with `TRUST_PROXY=true`                           | `hardening.test.ts` client key                                               |
-| Bulk scraping of the API                   | Per-client read limit (300/min) and bounded memory                                | `security.test.ts` rate limiting                                             |
-| Duplicate purchase on retry                | `Idempotency` table and unique keys (M4)                                          | Planned M4 (03 B05, 06 API14)                                                |
+| Abuse case                                 | Preventive control                                                                | Test                                                                             |
+| ------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Account takeover by password guessing      | Better Auth rate limit (30/min), Argon2id, 10–128-character passwords             | `hardening.test.ts` (Argon2id). Per-account throttle and lockout tests in M2     |
+| Cross-shop data access (IDOR/BOLA)         | `authorize()` with shop scope; repository predicates; composite tenant FKs        | `policy.test.ts` T02; `tests/db/integrity.test.ts` cross-tenant FK               |
+| Reaching private pages directly            | `guardPage()` on every private page                                               | `tests/e2e/security.spec.ts` T01                                                 |
+| CSRF on cookie-authenticated writes        | Same-origin check in `proxy.ts`; SameSite=Lax cookies; Server Action origin check | `security.test.ts`, `smoke.spec.ts`, `security.spec.ts`                          |
+| Bypassing the proxy with prefetch headers  | API matcher has no header exclusions                                              | `security.spec.ts` "prefetch headers cannot skip the API origin check"           |
+| Reaching the API through a locale prefix   | Proxy refuses `/<locale>/api/*` with 404 before any rewrite                       | `locale.spec.ts` "a locale prefix never reaches the API around the proxy checks" |
+| Evading rate limits with forged IP headers | Forwarding headers trusted only with `TRUST_PROXY=true`                           | `hardening.test.ts` client key                                                   |
+| Bulk scraping of the API                   | Per-client read limit (300/min) and bounded memory                                | `security.test.ts` rate limiting                                                 |
+| Duplicate purchase on retry                | `Idempotency` table and unique keys (M4)                                          | Planned M4 (03 B05, 06 API14)                                                    |
 
 ## STRIDE review (SD02)
 

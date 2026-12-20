@@ -62,25 +62,26 @@ The command refuses to run again once a Super-admin exists.
 
 ## Scripts
 
-| Command                    | Purpose                                                               |
-| -------------------------- | --------------------------------------------------------------------- |
-| `npm run dev`              | Development server                                                    |
-| `npm run build`            | Production build (standalone output)                                  |
-| `npm run check`            | Format check, lint, type check and unit tests: run before each commit |
-| `npm test`                 | Unit tests                                                            |
-| `npm run test:coverage`    | Unit tests with coverage thresholds                                   |
-| `npm run test:db`          | Database integrity tests (local PostgreSQL only)                      |
-| `npm run test:e2e`         | Playwright browser, accessibility, SEO and responsive tests           |
-| `npm run db:migrate`       | Create and apply migrations (development)                             |
-| `npm run db:deploy`        | Apply migrations (staging and production)                             |
-| `npm run db:drift`         | Fail if the database differs from the Prisma schema                   |
-| `npm run db:seed`          | Deterministic fictional seed (refuses to run in production)           |
-| `npm run db:studio`        | Browse the database                                                   |
-| `npm run compliance:check` | Confirm the compliance register covers every guideline item           |
+| Command                    | Purpose                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm run dev`              | Development server                                                                                |
+| `npm run build`            | Production build (standalone output)                                                              |
+| `npm start`                | Run the standalone production build (copies static assets, starts `server.js`)                    |
+| `npm run check`            | Format check, lint, type check and unit tests: run before each commit                             |
+| `npm test`                 | Unit tests                                                                                        |
+| `npm run test:coverage`    | Unit tests with coverage thresholds                                                               |
+| `npm run test:db`          | Database integrity tests (local PostgreSQL only)                                                  |
+| `npm run test:e2e`         | Playwright tests in Chromium and Firefox; set `E2E_FIXTURE=empty` or `seeded` for the data checks |
+| `npm run db:migrate`       | Create and apply migrations (development)                                                         |
+| `npm run db:deploy`        | Apply migrations (staging and production)                                                         |
+| `npm run db:drift`         | Fail if the database differs from the Prisma schema                                               |
+| `npm run db:seed`          | Deterministic fictional seed (refuses to run in production)                                       |
+| `npm run db:studio`        | Browse the database                                                                               |
+| `npm run compliance:check` | Confirm the compliance register covers every guideline item                                       |
 
-CI runs every check above, plus migration drift and database tests against an ephemeral PostgreSQL 18 database.
+CI runs every check above on Node 24. Migrations, drift and database tests run against an ephemeral PostgreSQL 18 database. The browser suite runs twice against the standalone server, once on an empty database and once after the seed.
 
-To run the production build, use `node .next/standalone/server.js` rather than `npm start`, because the build uses `output: standalone`.
+Pages live under a language prefix: `/en`, `/si` or `/ta`. An unprefixed URL redirects to the saved language, then the browser language, then English (ADR-011).
 
 ## Repository layout
 

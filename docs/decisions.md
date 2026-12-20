@@ -40,7 +40,7 @@ Integer LKR minor units (`BigInt`), rates in basis points, markup rounded half u
 
 ## ADR-006 Locale without URL prefixes
 
-Spec routes (`/marketplace`, `/piece/[slug]`) have no locale segment, so the locale is held in a cookie and set through a Server Action. `<html lang>` follows the active locale. **The Sinhala and Tamil strings are first drafts and need review by native speakers before the pilot.**
+**Superseded by ADR-011 for URLs.** Spec routes (`/marketplace`, `/piece/[slug]`) originally had no locale segment, so the locale was held in a cookie and set through a Server Action. `<html lang>` follows the active locale. **The Sinhala and Tamil strings are first drafts and need review by native speakers before the pilot.**
 
 ## ADR-007 Super-admin
 
@@ -79,4 +79,20 @@ Every form has one Zod schema in its module, used by React Hook Form (`@hookform
 
 API errors use RFC 9457 `application/problem+json` with the extensions `code`, `messageKey`, `errors[{field, code}]` and `traceId`. The correlation value has one name, `traceId`. It travels in the `x-request-id` header and is stored in the `traceId` field of logs and the `traceId` column of `Audit` and `SecurityEvent` (migration `20261220000300_trace_id_naming`). The Next.js error `digest` is a separate ID that `src/instrumentation.ts` logs next to the `traceId`.
 
-`Piththala-Master-Specification.docx` carries these amendments as tracked changes (author "Claude", 2026-12-20) for the owner to accept. **`Piththala-Master-Specification.pdf` is now out of date.** No converter was available to regenerate it. Export it from Word after accepting the changes.
+`Piththala-Master-Specification.docx` carries these amendments as tracked changes (author "Claude", 2026-12-20) for the owner to accept. `Piththala-Master-Specification.pdf` was regenerated on 2026-12-20 with Microsoft Word from a copy of the docx with every tracked change accepted, so it shows the amended text (no `requestId` remains). If the owner rejects any tracked change, export the PDF again from the accepted docx.
+
+## ADR-011 Locale-prefixed URLs (amends spec p.3 and P01; supersedes ADR-006 for URLs)
+
+Each language has its own URL: `/en`, `/si`, `/ta`, then the route (`/si/marketplace`). The route files stay where they are. `src/proxy.ts` rewrites `/si/marketplace` onto `/marketplace` and hands the locale to next-intl in the `X-NEXT-INTL-LOCALE` request header. This keeps the root `not-found`, `unauthorized` and `forbidden` pages and the existing layout.
+
+- **Unprefixed URLs** (`/`, legacy `/marketplace?category=lamps`) redirect with 307 to the saved language (`NEXT_LOCALE` cookie), then the best `Accept-Language` match, then English. Path and query are kept, and the response varies on `Cookie, Accept-Language`.
+- **SEO:** each page's canonical is in its own language. Indexable pages list hreflang alternates for all three languages plus `x-default` → `/en`, and the sitemap lists each language with its alternates.
+- **Safety:** a rewrite does not run the proxy again, so a prefixed API path (`/si/api/...`) is refused with a 404 problem instead of being rewritten past the origin check and rate limit.
+- **Links** use `Link`, `usePathname` and `useRouter` from `@/i18n/navigation`; ESLint forbids `next/link`.
+- **Switching language** saves the cookie, then fully loads the same path and query under the new prefix. A full load is needed because the shared root layout owns `<html lang>`.
+- **Evidence:** `tests/e2e/locale.spec.ts`, `src/i18n/locale-path.test.ts`, `smoke.spec.ts` language switch.
+- **Spec:** tracked amendments in the docx (interaction standard, P01); the PDF is regenerated.
+
+## ADR-012 Standalone runtime and browser fixtures in CI
+
+`npm start` and `npm run start:standalone` run `scripts/start-standalone.mjs`. It copies `.next/static` into `.next/standalone`, then runs `server.js` on `::` so `localhost` works over IPv4 and IPv6. CI's e2e job smoke-tests that server, then runs Playwright through it twice: with `E2E_FIXTURE=empty` after migrations, and with `E2E_FIXTURE=seeded` after `npm run db:seed`. Both runs cover Chromium at 390 and 1440 px and Firefox at 1440 px. `tests/e2e/catalog.spec.ts` asserts each fixture's category state exactly; without `E2E_FIXTURE` those tests skip.
